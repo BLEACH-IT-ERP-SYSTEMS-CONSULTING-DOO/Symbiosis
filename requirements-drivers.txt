@@ -1,0 +1,5 @@
+# Optional DB-API clients for a source checkout. Install only those needed.
+psycopg2-binary>=2.9.10,<3
+oracledb>=3.1,<5
+pyodbc>=5,<6
+hdbcli==2.31.22

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ImportSAPRawMaterialsToARAS</RootNamespace>
+    <AssemblyName>SAPRawMaterialsMigration</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <OutputPath>bin\</OutputPath>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Configuration" />
+    <!-- NCo managed assemblies: BOTH are needed at compile time. sapnco_utils
+         defines RfcBaseException/RfcCommunicationException used in catch blocks. -->
+    <Reference Include="sapnco"><HintPath>..\lib\sapnco\x64\sapnco.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="sapnco_utils"><HintPath>..\lib\sapnco\x64\sapnco_utils.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="IOM"><HintPath>..\lib\aras\IOM.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Aras.Ark.Common"><HintPath>..\lib\aras\Aras.Ark.Common.dll</HintPath><Private>true</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\WorkerHost.cs"><Link>WorkerHost.cs</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" Condition="Exists('App.config')" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- native / runtime-only NCo DLLs copied next to the EXE (not compile refs) -->
+    <Content Include="..\lib\sapnco\x64\rscp4n.dll"><Link>rscp4n.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="..\lib\sapnco\x64\libicudecnumber.dll"><Link>libicudecnumber.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

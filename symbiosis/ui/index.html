@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="sr-Latn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Symbiosis · Migration Studio</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/studio.css" />
+    <script src="/studio.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Preskoči navigaciju</a>
+    <aside class="rail">
+      <div class="brand">
+        <img src="/mark.svg" alt="" width="38" height="38" />
+        <div>Symbiosis<small>Migration Studio</small></div>
+        <button id="menu" aria-expanded="false" aria-controls="nav">Meni</button>
+      </div>
+      <nav aria-label="Radni prostor" id="nav"></nav>
+      <div class="rail-foot"><span class="dot"></span> Lokalna sesija <small id="time"></small></div>
+    </aside>
+    <div class="workspace">
+      <header>
+        <div class="crumb">Radni prostor <span>／</span> <strong id="crumb">Migracije</strong></div>
+        <button class="light" id="new" data-action="new">Nova migracija</button>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="busy" role="status" hidden></div>
+    <dialog id="confirm">
+      <h2>Odbaci trenutni plan?</h2>
+      <p>Sačuvani planovi i datoteke ostaju dostupni.</p>
+      <form method="dialog">
+        <button value="cancel">Nastavi rad</button>
+        <button value="confirm" class="primary">Odbaci plan</button>
+      </form>
+    </dialog>
+  </body>
+</html>

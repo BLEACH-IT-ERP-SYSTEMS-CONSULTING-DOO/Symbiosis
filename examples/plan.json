@@ -1,0 +1,12 @@
+{
+  "source": {"kind": "example", "name": "materials.csv"},
+  "fields": ["MATNR", "MAKTX", "MEINS", "MATKL", "NTGEW", "MTART", "ERSDA"],
+  "format": "csv",
+  "columns": [
+    {"source": "MATNR", "target": "item", "op": "trim", "key": true},
+    {"source": "MAKTX", "target": "description", "op": "trim", "required": true},
+    {"source": "MEINS", "target": "uom", "op": "lookup", "values": {"EA": "PCE", "KG": "KGM", "M": "MTR"}},
+    {"source": "NTGEW", "target": "weight", "op": "decimal_comma"},
+    {"source": "ERSDA", "target": "created", "op": "date"}
+  ]
+}

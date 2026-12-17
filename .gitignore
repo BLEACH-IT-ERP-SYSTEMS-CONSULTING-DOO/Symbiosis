@@ -1,0 +1,29 @@
+# The checkout can live in a portable installation. Only track source.
+/*
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+!/Symbiosis Studio.cmd
+!/symbiosis/
+!/tests/
+!/examples/
+!/requirements-drivers.txt
+!/.github/
+!/worker/
+/worker/*
+!/worker/WorkerHost.cs
+!/worker/Worker.example.config
+!/worker/build.bat
+!/worker/RawMaterials/
+!/worker/Workplace/
+!/worker/Storage/
+/worker/*/*
+!/worker/*/Program.cs
+!/worker/*/*.csproj
+**/__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+*.log
+.env*
