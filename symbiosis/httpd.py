@@ -13,15 +13,22 @@ import shutil
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from . import automation, cron, database
+from . import automation, cron, database, legacy_ui
 from .ollama import Ollama
 from .scripts import Library
+from .pairing import Pairing
 from .conversations import Conversations
 from .attachments import MAX_FILE
 from .workspace import public_error
 
 UI = Path(__file__).with_name("ui")
 STATIC = {
+    "/legacy.css": ("legacy.css", "text/css"),
+    "/legacy.js": ("legacy.js", "text/javascript"),
+    "/legacy-strings.js": ("legacy-strings.js", "text/javascript"),
+    "/preferences.css": ("preferences.css", "text/css"),
+    "/preferences.js": ("preferences.js", "text/javascript"),
+    "/translations.js": ("translations.js", "text/javascript"),
     "/": ("index.html", "text/html"),
     "/studio.js": ("studio.js", "text/javascript"),
     "/studio.css": ("studio.css", "text/css"),
@@ -98,7 +105,9 @@ def make_handler(ws):
         def authorized(self):
             cookies = SimpleCookie(self.headers.get("Cookie", ""))
             cookie = cookies.get(self.server.cookie_name)
-            return bool(cookie and hmac.compare_digest(cookie.value, self.server.session))
+            token = cookie.value if cookie and cookie.value.isascii() else ""
+            self.mobile = self.server.pairing.authorized(token)
+            return self.mobile or hmac.compare_digest(token, self.server.session)
 
         def assistant(self, route, query):
             chats = self.server.chats
@@ -183,10 +192,35 @@ def make_handler(ws):
                     )
             if path.startswith("/automation/") and self.command == "POST":
                 return self.reply(*automation.dispatch(ws, self.headers, path, self.read_input))
+            if path == "/studio/pair-login" and self.command == "POST":
+                mobile = self.server.pairing.accept(self.read_input(8))
+                if not mobile:
+                    return self.reply({"error": "Invalid or expired pairing code."}, 403)
+                return self.reply(
+                    {"ok": True},
+                    cookie=f"{self.server.cookie_name}={mobile}; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600",
+                )
             if not self.authorized():
                 return self.reply(
                     {"error": "Open the local link printed by Symbiosis Studio."}, 401
                 )
+            if self.mobile and (
+                not path.startswith("/studio/")
+                or path
+                in {
+                    "/studio/pair",
+                    "/studio/scripts/run",
+                    "/studio/assistant/start",
+                    "/studio/add-profile",
+                    "/studio/probe",
+                }
+            ):
+                return self.reply({"error": "Desktop only."}, 403)
+            if path == "/studio/pair" and self.command == "POST":
+                return self.reply({"code": self.server.pairing.issue()})
+            if path == "/studio/unpair" and self.command == "POST":
+                self.server.pairing.revoke()
+                return self.reply({"ok": True})
             if path.startswith("/studio/assistant/"):
                 return self.assistant(
                     path.removeprefix("/studio/assistant/"), parse_qs(request.query)
@@ -195,13 +229,18 @@ def make_handler(ws):
                 route = path[8:]
                 if self.command == "GET":
                     if route == "catalog":
-                        return self.reply(ws.catalog())
+                        info = ws.catalog()
+                        info.update(mobile=self.mobile, classic=bool(classic) and not self.mobile)
+                        return self.reply(info)
                     if route == "activity":
                         return self.reply(ws.activity())
                     if route == "automation":
                         return self.reply(automation.status())
                     if route == "scripts":
-                        return self.reply(self.server.library.list())
+                        scripts = self.server.library.list()
+                        return self.reply(
+                            {**scripts, "enabled": scripts["enabled"] and not self.mobile}
+                        )
                     if route == "drivers":
                         return self.reply(database.capabilities())
                     if route.startswith("files/"):
@@ -223,7 +262,11 @@ def make_handler(ws):
                 return self.reply({"error": "Unknown route"}, 404)
             if classic:
                 if path == "/classic" and self.command == "GET":
-                    return self.tout(classic.PAGE)
+                    return self.tout(legacy_ui.page(classic.PAGE))
+                if path == "/erp" and self.command == "GET":
+                    from erp_console import PAGE_ERP
+
+                    return self.tout(legacy_ui.page(PAGE_ERP))
                 if path == "/api/shutdown" and self.command == "POST":
                     self.reply({"ok": True})
                     return threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -252,6 +295,7 @@ def create_server(ws, port=8765, container=False, allow_scripts=False):
     server.secret, server.session = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     server.origin = f"http://127.0.0.1:{server.server_port}"
     server.cookie_name = f"symbiosis_{server.server_port}"
+    server.pairing = Pairing()
     server.chats = Conversations(ws, Ollama(docker=container))
     server.library = Library(ws, enabled=allow_scripts and not container)
     if ws.legacy:

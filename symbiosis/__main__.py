@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 import threading
@@ -19,6 +20,7 @@ def main():
     )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--desktop-host", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-scheduler", action="store_true")
     parser.add_argument(
         "--allow-scripts",
@@ -53,6 +55,13 @@ def main():
     ) as server:
         url = server.origin + "/#" + server.secret
         print("Symbiosis Studio | Ctrl+C to stop\n" + url, flush=True)
+        if args.desktop_host:
+
+            def watch_parent():
+                os.read(sys.stdin.fileno(), 1)
+                server.shutdown()
+
+            threading.Thread(target=watch_parent, daemon=True).start()
         if not args.no_scheduler:
             threading.Thread(target=httpd.schedule, args=(ws, stop), daemon=True).start()
         if not args.no_browser and not args.container:

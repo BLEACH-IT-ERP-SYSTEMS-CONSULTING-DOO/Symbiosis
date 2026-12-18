@@ -1,0 +1,1 @@
+Use short descriptive branch names without prefixes or slashes. Keep README.md in English. Provide Serbian Latin and English interface strings for every new control, message and accessibility label. Check both themes. Keep real data, credentials, signing material, generated packages and third-party binaries out of source control.

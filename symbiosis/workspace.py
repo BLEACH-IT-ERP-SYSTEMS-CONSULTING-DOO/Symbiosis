@@ -4,8 +4,9 @@ from contextlib import closing, contextmanager
 import csv
 from datetime import datetime
 import json
+import ntpath
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import sqlite3
 import tempfile
@@ -47,6 +48,13 @@ PRESETS = {
 }
 
 
+def reserved_filename(name):
+    # Keep files portable even when a workspace starts on Linux.
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(name)
+    return PureWindowsPath(name).is_reserved()
+
+
 def safe_name(name):
     if (
         not isinstance(name, str)
@@ -54,7 +62,7 @@ def safe_name(name):
         or not re.fullmatch(r"[\w ()+.,-]+", name)
         or name.startswith(".")
         or Path(name).suffix.lower() not in FORMATS
-        or Path(name).is_reserved()
+        or reserved_filename(name)
     ):
         raise ValueError("Choose a CSV, TSV, JSON or JSONL file with a simple filename")
     return name

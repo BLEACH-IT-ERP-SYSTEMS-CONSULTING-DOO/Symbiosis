@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="sr-Latn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Symbiosis Migration Studio</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f3f7fa;
+        --surface: white;
+        --ink: #102c41;
+        --muted: #4a6376;
+        --teal: #076a5b;
+        --border: #d3e1e7;
+        --accent: #d8f7ec;
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --page: #0c1722;
+        --surface: #152434;
+        --ink: #f4f8fc;
+        --muted: #c1d0de;
+        --teal: #60dfbc;
+        --border: #344b61;
+        --accent: #183d39;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: clamp(16px, 4vw, 56px);
+        max-width: 1250px;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          16px/1.55 "Segoe UI",
+          sans-serif;
+      }
+      header,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 18px;
+      }
+      strong {
+        color: var(--teal);
+      }
+      button {
+        cursor: pointer;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        color: inherit;
+        padding: 8px 14px;
+        font: inherit;
+      }
+      button[aria-pressed="true"],
+      a:hover {
+        background: var(--accent);
+        color: var(--teal);
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 4px;
+        font-weight: 600;
+        display: inline-block;
+        padding: 5px 0;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+        margin: 42px 0 26px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 16px;
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 25px;
+        min-width: 0;
+      }
+      section strong {
+        font: 600 14px monospace;
+      }
+      h2 {
+        margin: 10px 0 22px;
+        line-height: 1.2;
+      }
+      p,
+      footer {
+        color: var(--muted);
+      }
+      p {
+        margin: 5px 0 16px;
+      }
+      code {
+        overflow-wrap: anywhere;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      footer {
+        margin-top: 20px;
+        font-size: 14px;
+      }
+      html[lang="en"] [lang="sr-Latn"],
+      html[lang="sr-Latn"] [lang="en"] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Symbiosis Migration Studio &nbsp; / &nbsp; 6.0.0</strong>
+      <nav>
+        <button id="en" aria-pressed="false" aria-label="English">EN</button>
+        <button id="sr" aria-pressed="true" aria-label="Srpski">RS</button>
+        <button id="theme">
+          <span lang="sr-Latn">Tamna tema</span><span lang="en">Dark theme</span>
+        </button>
+      </nav>
+    </header>
+    <h1 lang="sr-Latn">Kako želiš da koristiš Studio?</h1>
+    <h1 lang="en">How will you use Studio?</h1>
+    <main>
+      <section>
+        <strong>01 / DESKTOP</strong>
+        <h2>Windows &amp; Linux</h2>
+        <a href="01 Desktop/Windows/Symbiosis Migration Studio Setup x64.exe" download
+          >Windows x64 · NSIS</a
+        >
+        <p lang="sr-Latn">
+          Instalacija za trenutnog korisnika. Potreban je WebView2. Otvori stare konzole iz Studija.
+        </p>
+        <p lang="en">Per-user setup. Requires WebView2. Open the classic consoles from Studio.</p>
+        <a href="01 Desktop/Linux/symbiosis-migration-studio_all.deb" download>Linux · Debian</a> &nbsp; /
+        &nbsp;
+        <a href="01 Desktop/Linux/symbiosis-migration-studio.tar.gz" download>tar.gz</a>
+        <p lang="sr-Latn">
+          Potreban je Python 3.11+, GTK 3 i WebKitGTK 4.1. Posle raspakivanja pokreni
+          <code>./start.sh</code>. Stare konzole su dostupne samo na Windowsu.
+        </p>
+        <p lang="en">
+          Requires Python 3.11+, GTK 3 and WebKitGTK 4.1. Run <code>./start.sh</code> after extracting the
+          archive. The classic consoles require Windows.
+        </p>
+      </section>
+      <section>
+        <strong>02 / ANDROID</strong>
+        <h2>Android 8+ · USB</h2>
+        <a href="02 Android/Symbiosis Migration Studio - USB Test.apk" download
+          ><span lang="sr-Latn">Probna aplikacija · APK</span
+          ><span lang="en">Test application · APK</span></a
+        >
+        <p lang="sr-Latn">
+          Pokreni Studio na računaru. Omogući USB otklanjanje grešaka, poveži telefon i pokreni naredbu na
+          računaru uz Android Platform Tools.
+        </p>
+        <p lang="en">
+          Start Studio on the computer. Enable USB debugging, connect the phone and run this command on
+          the computer using Android Platform Tools.
+        </p>
+        <code>adb reverse tcp:8765 tcp:8765</code>
+        <p lang="sr-Latn">
+          Klikni na telefon u Studiju i unesi kôd u aplikaciju u roku od 90 sekundi. Računar mora ostati
+          povezan. Na kraju opozovi pristup i isključi USB otklanjanje grešaka.
+        </p>
+        <p lang="en">
+          Click the phone icon in Studio and enter the code in the app within 90 seconds. Keep the
+          computer connected. Revoke access and turn off debugging when finished.
+        </p>
+        <code>adb reverse --remove tcp:8765</code>
+        <p>
+          <a href="02 Android/Android Studio project.zip" download>
+            <span lang="sr-Latn">Android Studio projekat · ZIP</span>
+            <span lang="en">Android Studio project · ZIP</span>
+          </a>
+        </p>
+      </section>
+      <section>
+        <strong>03 / PORTABLE</strong>
+        <h2>Symbiosis Migration Studio portable</h2>
+        <a href="03 Portable/Symbiosis Migration Studio portable.zip" download>Windows x64 · ZIP</a>
+        <p lang="sr-Latn">
+          Raspakuj celu arhivu u folder u koji možeš da upisuješ podatke ili otvori već pripremljeni
+          folder. Pokreni
+        </p>
+        <p lang="en">
+          Extract the entire archive into a writable folder or use the prepared directory. Launch
+        </p>
+        <code>Symbiosis Migration Studio.exe</code>
+        <p lang="sr-Latn">
+          Zadrži sve fajlove na okupu. Potreban je WebView2. Podaci se čuvaju u podfolderu
+          <code>data</code>. Za deljenje koristi čist ZIP.
+        </p>
+        <p lang="en">
+          Keep all files together. Requires WebView2. Your workspace stays in the
+          <code>data</code> subfolder. Only share a clean ZIP.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <span lang="sr-Latn"
+        >Za prvu proveru izaberi Migracije → SAP materijali. Koristi samo probne podatke.</span
+      >
+      <span lang="en">Start with Migrations → SAP materials. Use test data only.</span>
+      <a href="SHA256SUMS.txt">SHA-256</a>
+    </footer>
+    <script>
+      const root = document.documentElement;
+      const theme = document.querySelector("#theme");
+      function setTheme(dark) {
+        root.dataset.theme = dark ? "dark" : "light";
+        theme.firstElementChild.textContent = dark ? "Svetla tema" : "Tamna tema";
+        theme.lastElementChild.textContent = dark ? "Light theme" : "Dark theme";
+      }
+      setTheme(matchMedia("(prefers-color-scheme: dark)").matches);
+      theme.onclick = () => setTheme(root.dataset.theme !== "dark");
+      for (const button of document.querySelectorAll("[aria-pressed]")) {
+        button.onclick = () => {
+          root.lang = button.id === "sr" ? "sr-Latn" : "en";
+          for (const item of document.querySelectorAll("[aria-pressed]")) {
+            item.setAttribute("aria-pressed", String(item === button));
+          }
+        };
+      }
+    </script>
+  </body>
+</html>

@@ -12,14 +12,19 @@ const assistant = (() => {
   const selected = new Set();
   const id = () => session.current?.id;
   const ask = (path, data, raw = false) => request("assistant/" + path, data, raw);
-  const modes = { chat: "Razgovor", mapping: "Mapiranje", quality: "Kvalitet podataka", code: "Skripte" };
+  const modes = translatedLabels({
+    chat: "Razgovor",
+    mapping: "Mapiranje",
+    quality: "Kvalitet podataka",
+    code: "Skripte",
+  });
   const cmd = (key, label, symbol = "", value = "", cls = "") =>
     `<button type="button" data-ai="${key}" data-value="${esc(value)}" class="${cls}">${symbol ? icon(symbol) : ""}${esc(label)}</button>`;
-  const examples = {
+  const examples = translatedLabels({
     mapping: "Predloži mapiranje materijala između SAP ECC i Infor LN. Koja polja čine poslovni ključ?",
     quality: "Koje provere treba obaviti pre migracije kupaca iz Oracle ERP-a?",
     code: "Napiši SQL proveru duplih ključeva za tabelu artikala i primer testa.",
-  };
+  });
   function reset(p) {
     provider = p;
     session = {};
@@ -35,8 +40,11 @@ const assistant = (() => {
     const cols = draft.columns.filter((c) => c.active).map((c) => [c.source, c.target, c.op]);
     question =
       kind === "mapping"
-        ? "Proveri ovo mapiranje. Predloži poboljšanja i navedi nepoznanice.\n" + JSON.stringify(cols)
-        : "Analiziraj rezultat provere i predloži ispravke.\n" +
+        ? tr("Proveri ovo mapiranje. Predloži poboljšanja i navedi nepoznanice.") +
+          "\n" +
+          JSON.stringify(cols)
+        : tr("Analiziraj rezultat provere i predloži ispravke.") +
+          "\n" +
           JSON.stringify({
             total: draft.result.total,
             rejected: draft.result.rejected,
@@ -61,18 +69,18 @@ const assistant = (() => {
     if (node) node.scrollTop = node.scrollHeight;
   }
   function turn(t, i) {
-    return `<article class="userBubble"><strong>Ti</strong><div>${esc(t.question)}</div>
+    return `<article class="userBubble"><strong>${tr("Ti")}</strong><div>${esc(t.question)}</div>
       <small>${esc(t.files.join(" · "))}</small></article>
-      <article><div class="spread"><strong>${esc(t.model)}</strong>${cmd("copy", "Kopiraj", "", i, "link")}</div>
+      <article><div class="spread"><strong>${esc(t.model)}</strong>${cmd("copy", tr("Kopiraj"), "", i, "link")}</div>
       <div>${esc(t.answer)}</div>
-      ${t.evidence?.length ? `<details class="evidence"><summary>Odlomci poslati modelu · ${t.evidence.length}</summary>${t.evidence.map((e) => `<strong>${esc(e.name)} · ${e.section}</strong><div>${esc(e.text)}</div>`).join("")}</details>` : ""}</article>`;
+      ${t.evidence?.length ? `<details class="evidence"><summary>${tr("Odlomci poslati modelu ·")} ${t.evidence.length}</summary>${t.evidence.map((e) => `<strong>${esc(e.name)} · ${e.section}</strong><div>${esc(e.text)}</div>`).join("")}</details>` : ""}</article>`;
   }
   function view() {
     const local = provider === "local";
     const names = Object.fromEntries(
       models.models
         .filter((m) => !m.embedding)
-        .map((m) => [m.name, m.name + (models.running.includes(m.name) ? " · učitan" : "")]),
+        .map((m) => [m.name, m.name + (models.running.includes(m.name) ? " " + tr("· učitan") : "")]),
     );
     const embeddings = Object.fromEntries(
       models.models.filter((m) => m.embedding).map((m) => [m.name, m.name]),
@@ -81,65 +89,73 @@ const assistant = (() => {
       docs = session.documents || [];
     const ready = models.ready && model && (local || models.key);
     return `<div class="stack"><div class="spread">
-      ${title("Ollama asistent", "Pregledaj šemu, analiziraj priloge i pripremi skripte. Ti odlučuješ šta će se izvršiti.")}
-      ${cmd("new", "Nov razgovor", "plus")}</div>
+      ${title(tr("Ollama asistent"), tr("Pregledaj šemu, analiziraj priloge i pripremi skripte. Ti odlučuješ šta će se izvršiti."))}
+      ${cmd("new", tr("Nov razgovor"), "plus")}</div>
       <div class="aiGrid"><div class="panel stack aiMain">
         <div class="spread"><div class="tabs">
-          <button data-ai="provider" data-value="local" aria-pressed="${local}">Lokalno</button>
+          <button data-ai="provider" data-value="local" aria-pressed="${local}">${tr("Lokalno")}</button>
           <button data-ai="provider" data-value="cloud" aria-pressed="${!local}">Ollama Cloud</button>
-        </div><span class="tag ${ready ? "" : "warn"}">${models.ready ? "Dostupni modeli · " + Object.keys(names).length : "Servis nedostupan"}</span></div>
-        <div class="grid">${field("Model", "aiModel", names, model)}${field("Zadatak", "aiMode", modes, mode)}</div>
+        </div><span class="tag ${ready ? "" : "warn"}">${models.ready ? tr("Dostupni modeli ·") + " " + Object.keys(names).length : tr("Servis nedostupan")}</span></div>
+        <div class="grid">${field("Model", "aiModel", names, model)}${field(tr("Zadatak"), "aiMode", modes, mode)}</div>
         ${
           !models.ready
-            ? `<div class="hint">${esc(models.error)} ${models.can_start ? cmd("start", "Pokreni lokalnu Ollamu", "play") : cmd("reload", "Pokušaj ponovo")}</div>`
+            ? `<div class="hint">${esc(localizedMessage(models.error))} ${models.can_start && !catalog.mobile ? cmd("start", tr("Pokreni lokalnu Ollamu"), "play") : cmd("reload", tr("Pokušaj ponovo"))}</div>`
             : !model
-              ? '<p class="hint">Nema dostupnog modela za razgovor.</p>'
+              ? `<p class="hint">${tr("Nema dostupnog modela za razgovor.")}</p>`
               : ""
         }
-        ${!local ? `<div class="hint">${models.key ? "Slanje u cloud traži potvrdu za svaku poruku." : "Postavi OLLAMA_API_KEY na serveru i restartuj Studio."}</div>` : ""}
-        <div id="aiFeed" tabindex="0" aria-label="Razgovor">
+        ${!local ? `<div class="hint">${models.key ? tr("Slanje u cloud traži potvrdu za svaku poruku.") : tr("Postavi OLLAMA_API_KEY na serveru i restartuj Studio.")}</div>` : ""}
+        <div id="aiFeed" tabindex="0" aria-label="${tr("Razgovor")}">
           ${
             turns.length
               ? turns.map(turn).join("")
-              : `<div class="aiIntro">${tile("ai")}<h2>Šta pripremamo?</h2><p>Počni pitanjem ili izaberi primer.</p>
+              : `<div class="aiIntro">${tile("ai")}<h2>${tr("Šta pripremamo?")}</h2><p>${tr("Počni pitanjem ili izaberi primer.")}</p>
           <div class="row">${Object.keys(examples)
             .map((k) => cmd("example", modes[k], "", k))
             .join("")}</div></div>`
           }
         </div>
         <form id="aiForm" class="stack">
-          <textarea id="aiQuestion" rows="4" maxlength="6000" required aria-label="Poruka" placeholder="Opiši zadatak ili prevuci priloge ovde…">${esc(question)}</textarea>
-          ${!local ? `<label class="check"><input type="checkbox" id="consent" required>Odobravam da Ollama Cloud dobije ovu poruku, kontekst razgovora i označene priloge (${selected.size}).</label>` : ""}
-          <div class="spread"><label class="btn">${icon("upload")}Dodaj priloge<input id="aiFiles" type="file" hidden multiple></label>
-          <small>Ctrl + Enter</small><button class="primary" type="submit" ${ready ? "" : "disabled"}>Pošalji ${icon("next")}</button></div>
+          <textarea id="aiQuestion" rows="4" maxlength="6000" required aria-label="${tr("Poruka")}" placeholder="${tr("Opiši zadatak ili prevuci priloge ovde…")}">${esc(question)}</textarea>
+          ${!local ? `<label class="check"><input type="checkbox" id="consent" required>${tr("Odobravam da Ollama Cloud dobije ovu poruku, kontekst razgovora i označene priloge (")}${selected.size}).</label>` : ""}
+          <div class="spread"><label class="btn">${icon("upload")}${tr("Dodaj priloge")}<input id="aiFiles" type="file" hidden multiple></label>
+          <small>Ctrl + Enter</small><button class="primary" type="submit" ${ready ? "" : "disabled"}>${tr("Pošalji")} ${icon("next")}</button></div>
         </form>
-        <div id="aiProgress" class="spread" hidden><div role="status">Odgovor je u toku…</div>${cmd("stop", "Zaustavi", "pause")}</div>
+        <div id="aiProgress" class="spread" hidden><div role="status">${tr("Odgovor je u toku…")}</div>${cmd("stop", tr("Zaustavi"), "pause")}</div>
       </div>
       <div class="stack">
         <section class="panel stack">
-          <div class="spread"><h2>Prilozi</h2><span class="tag">${docs.length} / 8</span></div>
-          <small>Tekst, kod, CSV, JSON, XML, PDF, DOCX, XLSX, PPTX i slike. Do 12 MiB po fajlu i 32 MiB ukupno.</small>
+          <div class="spread"><h2>${tr("Prilozi")}</h2><span class="tag">${docs.length} / 8</span></div>
+          <small>${tr("Tekst, kod, CSV, JSON, XML, PDF, DOCX, XLSX, PPTX i slike. Do 12 MiB po fajlu i 32 MiB ukupno.")}</small>
           ${docs
             .map(
               (
                 d,
               ) => `<div class="aiDoc"><label class="check"><input type="checkbox" data-include="${d.id}" ${selected.has(d.id) ? "checked" : ""}>
-            <span>${esc(d.name)}<small>${d.kind === "text" ? d.chars + " znakova" : "Slika"} · ${Math.ceil(d.size / 1024)} KiB</small></span></label>
-            ${cmd("remove", "Ukloni", "", d.id, "link")}</div>`,
+            <span>${esc(d.name)}<small>${d.kind === "text" ? d.chars + " " + tr("znakova") : tr("Slika")} · ${Math.ceil(d.size / 1024)} KiB</small></span></label>
+            ${cmd("remove", tr("Ukloni"), "", d.id, "link")}</div>`,
             )
             .join("")}
-          ${local ? field("Pretraga označenih priloga", "aiEmbedding", { "": "Sav tekst do 12.000 znakova", ...embeddings }, embedding) : ""}
-          <small>${embedding ? "Lokalni embedding model bira do šest odlomaka za odgovor." : "Model dobija samo označene priloge, poruke i kontekst ovog razgovora."}</small>
+          ${local ? field(tr("Pretraga označenih priloga"), "aiEmbedding", { "": tr("Sav tekst do 12.000 znakova"), ...embeddings }, embedding) : ""}
+          <small>${embedding ? tr("Lokalni embedding model bira do šest odlomaka za odgovor.") : tr("Model dobija samo označene priloge, poruke i kontekst ovog razgovora.")}</small>
         </section>
-        <section class="panel stack"><div class="spread"><h2>Razgovori</h2>${cmd("reload", "Osveži", "", "", "link")}</div>
+        <section class="panel stack"><div class="spread"><h2>${tr("Razgovori")}</h2>${cmd("reload", tr("Osveži"), "", "", "link")}</div>
           <div class="threadList">${
             session.chats
               .filter((c) => c.provider === provider)
-              .map((c) => cmd("open", c.title, "ai", c.id, c.id === id() ? "active" : ""))
-              .join("") || "<small>Nema sačuvanih razgovora.</small>"
+              .map((c) =>
+                cmd(
+                  "open",
+                  c.title === "Nov razgovor" ? tr(c.title) : c.title,
+                  "ai",
+                  c.id,
+                  c.id === id() ? "active" : "",
+                ),
+              )
+              .join("") || `<small>${tr("Nema sačuvanih razgovora.")}</small>`
           }</div>
-          ${id() ? cmd("delete", "Obriši razgovor i priloge") : ""}
-          <small>Istorija ostaje lokalno. Ne unosi lozinke ili pristupne ključeve.</small>
+          ${id() ? cmd("delete", tr("Obriši razgovor i priloge")) : ""}
+          <small>${tr("Istorija ostaje lokalno. Ne unosi lozinke ili pristupne ključeve.")}</small>
         </section>
       </div></div></div>`;
   }
@@ -151,7 +167,7 @@ const assistant = (() => {
     await ensure();
     try {
       for (const f of files) {
-        if (f.size > 12 * 1024 * 1024) throw Error("Prilog je veći od 12 MiB.");
+        if (f.size > 12 * 1024 * 1024) throw Error(tr("Prilog je veći od 12 MiB."));
         const before = new Set(session.documents.map((d) => d.id));
         session = await ask("upload?id=" + id() + "&name=" + encodeURIComponent(f.name), f, true);
         const doc = session.documents.find((d) => !before.has(d.id));
@@ -187,13 +203,13 @@ const assistant = (() => {
         selected.delete(value);
         break;
       case "delete":
-        if (!confirm("Obriši ovaj razgovor i sve njegove priloge sa računara?")) return;
+        if (!confirm(tr("Obriši ovaj razgovor i sve njegove priloge sa računara?"))) return;
         await ask("delete", { id: id() });
         reset(provider);
         break;
       case "copy":
         await navigator.clipboard.writeText(session.turns[Number(value)].answer);
-        return notice("Kopirano.");
+        return notice(tr("Kopirano."));
       case "example":
         question = examples[value];
         mode = value;
@@ -219,7 +235,7 @@ const assistant = (() => {
     $(".aiIntro")?.remove();
     const bubble = document.createElement("article");
     bubble.className = "userBubble";
-    bubble.innerHTML = `<strong>Ti</strong><div>${esc(question)}</div>`;
+    bubble.innerHTML = `<strong>${tr("Ti")}</strong><div>${esc(question)}</div>`;
     $("#aiFeed").append(bubble);
     const output = document.createElement("article");
     const header = document.createElement("strong");
@@ -243,7 +259,7 @@ const assistant = (() => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw Error("Proveri lokalnu sesiju i vezu.");
+      if (!res.ok) throw Error(tr("Proveri lokalnu sesiju i vezu."));
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let pending = "",
         complete = false;
@@ -260,11 +276,11 @@ const assistant = (() => {
         }
         bottom();
       }
-      if (!complete) throw Error("Odgovor je prekinut.");
+      if (!complete) throw Error(tr("Odgovor je prekinut."));
       question = "";
       session = await ask("state?id=" + id());
     } catch (e) {
-      notice(e.name === "AbortError" ? "Odgovor je zaustavljen." : e.message, true);
+      notice(e.name === "AbortError" ? tr("Odgovor je zaustavljen.") : e.message, true);
     } finally {
       controller = null;
       locked.forEach((e) => (e.inert = false));
@@ -320,7 +336,14 @@ const assistant = (() => {
   function fromCode(language, source) {
     reset("local");
     mode = "code";
-    question = "Pregledaj " + language + " skriptu i predloži provere i poboljšanja.\n" + source;
+    question =
+      tr("Pregledaj") +
+      " " +
+      language +
+      " " +
+      tr("skriptu i predloži provere i poboljšanja.") +
+      "\n" +
+      source;
   }
   return { view, load, bottom, fromPlan, fromCode };
 })();
