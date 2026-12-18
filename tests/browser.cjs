@@ -3,7 +3,8 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 
 async function run(browser) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(8000);
@@ -34,11 +35,45 @@ async function run(browser) {
   }
   await page.waitForSelector("#drop");
   assert.equal(
-    (await page.request.get(privateEndpoint, { headers: { Origin: "https://example.invalid" } })).status(),
+    (
+      await page.request.get(privateEndpoint, { headers: { Origin: "https://example.invalid" } })
+    ).status(),
     403,
   );
   await page.waitForTimeout(300);
   await snapshot("source");
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mobile = await phone.newPage();
+  mobile.setDefaultTimeout(9000);
+  const pairing = await page.request.post(address.origin + "/studio/pair", { data: {} });
+  assert(pairing.ok());
+  const { code } = await pairing.json();
+  await mobile.goto(address.origin + "/?pair");
+  await mobile.fill("#pairInput", code);
+  await mobile.click("#pairLogin button");
+  await mobile.locator("#drop").waitFor();
+  assert((await (await mobile.request.get(privateEndpoint)).json()).mobile);
+  assert.equal(
+    (await mobile.request.post(address.origin + "/studio/pair-login", { data: code })).status(),
+    403,
+  );
+  for (const path of ["/studio/pair", "/classic", "/erp", "/studio/scripts/run"]) {
+    assert.equal((await mobile.request.post(address.origin + path, { data: {} })).status(), 403);
+  }
+  assert((await page.request.post(address.origin + "/studio/unpair", { data: {} })).ok());
+  assert.equal((await mobile.request.get(privateEndpoint)).status(), 401);
+  await phone.close();
+  const language = (value) => page.locator('[data-choice="' + value + '"]').click();
+  await language("en");
+  await page.getByText("Where is your data?").waitFor();
+  await page.locator("#studioTheme").click();
+  await page.reload();
+  await page.waitForSelector("#drop");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  assert.equal(await page.locator("html").getAttribute("lang"), "en-GB");
+  await snapshot("english-dark");
+  await page.locator("#studioTheme").click();
+  await language("sr");
   await click("erp");
   await page.getByText("Dodaj prvi ERP profil").waitFor();
   await click("file");
@@ -49,6 +84,13 @@ async function run(browser) {
   await click("preview");
   await page.waitForSelector(".summary .bad");
   assert.equal(await page.locator(".summary .bad b").textContent(), "3");
+  await language("en");
+  await page.getByText("Export blocked").waitFor();
+  await page
+    .getByText(/Duplicate of record/)
+    .first()
+    .waitFor();
+  await language("sr");
   assert.equal(await page.locator('[data-action="advance"]').count(), 0);
   await click("new");
   await page.locator("dialog button[value=confirm]").click();
@@ -76,6 +118,9 @@ async function run(browser) {
   await snapshot("rpa");
   await page.locator('[data-page="code"]').first().click();
   await page.fill("#scriptName", "Quick test");
+  await language("en");
+  assert.equal(await page.inputValue("#scriptName"), "Quick test");
+  await language("sr");
   await page.selectOption("#scriptLanguage", "sql");
   await page.click('[data-script="example"]');
   await page.click('[data-script="save"]');
@@ -150,6 +195,37 @@ async function run(browser) {
   await page.locator("#bundleName").waitFor();
   assert.equal(await page.inputValue("#bundleName"), "Paket migracije");
   if (await page.locator('a[href="/classic"]').count()) {
+    for (const route of ["/erp", "/classic"]) {
+      const popup = await page.context().newPage();
+      popup.on("pageerror", (err) => errors.push(route + " " + err.message));
+      popup.setDefaultTimeout(9000);
+      await popup.goto(address.origin + route);
+      await popup.locator("#studioTheme").waitFor();
+      assert(!(await popup.locator("body").textContent()).includes("Agentic build"));
+      await popup.locator('[data-choice="en"]').click();
+      await popup.locator("#studioTheme").click();
+      await popup.waitForTimeout(500);
+      if (process.env.STUDIO_SCREENSHOTS)
+        await popup.screenshot({ path: process.env.STUDIO_SCREENSHOTS + route + ".png" });
+      await popup.locator('[data-choice="sr"]').click();
+      await popup.locator("#studioTheme").click();
+      await popup.waitForTimeout(400);
+      if (route === "/classic") {
+        await popup.getByText("Izaberi sistem za migraciju", { exact: true }).first().waitFor();
+        assert.equal(await popup.locator(".ws-st.ok").first().textContent(), "1 konekcija");
+      } else {
+        const blank = popup.locator(".irec:empty").first();
+        assert.match(
+          await blank.evaluate((el) => getComputedStyle(el, "::before").content),
+          /još nema zapisa/,
+        );
+      }
+      if (process.env.STUDIO_SCREENSHOTS)
+        await popup.screenshot({ path: process.env.STUDIO_SCREENSHOTS + route + "-sr.png" });
+      if (route === "/erp")
+        await popup.getByText("Učitaj tabelu", { exact: true }).first().waitFor({ state: "attached" });
+      await popup.close();
+    }
     for (const path of ["/classic", "/erp", "/app.js", "/api/scripts"]) {
       const result = await page.request.get(new URL(path, page.url()).href);
       assert(result.ok(), path + " " + result.status());

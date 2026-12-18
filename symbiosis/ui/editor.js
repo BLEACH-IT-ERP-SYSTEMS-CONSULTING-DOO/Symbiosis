@@ -32,30 +32,30 @@ const editor = (() => {
     const profiles = Object.fromEntries(
       catalog.profiles.filter((c) => c.conn_type === "sqlite").map((c) => [c.id, c.name]),
     );
-    return `<div class="stack"><div class="spread">${title("Skripte", "Pripremi transformaciju, sačuvaj verziju i pregledaj rezultat.")}${control("new", "Nova skripta", "plus")}</div>
+    return `<div class="stack"><div class="spread">${title(tr("Skripte"), tr("Pripremi transformaciju, sačuvaj verziju i pregledaj rezultat."))}${control("new", tr("Nova skripta"), "plus")}</div>
     <div class="split">
     <div class="panel stack">
-      <div class="grid"><label class="field">Naziv<input id="scriptName" maxlength="100" placeholder="Provera materijala" value="${esc(doc.name)}"></label>
-      ${field("Jezik", "scriptLanguage", languages, doc.language)}</div>
-      ${doc.language === "sql" ? field("Izvor · samo za čitanje", "scriptProfile", { "": "Memorijska baza", ...profiles }, doc.profile) : ""}
-      <div class="spread"><small>${dirty ? "Nesačuvana izmena" : doc.id ? "Verzija " + esc(doc.revision) : "Nova skripta"}</small>
-      ${control("example", "Učitaj primer", "", "link")}</div>
-      <textarea class="codebox" id="sourceCode" rows="14" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="200000" placeholder="Unesi ili učitaj kod…" aria-label="Izvorni kod">${esc(doc.source)}</textarea>
-      <div class="row">${control("save", "Sačuvaj verziju", "check", "primary")}
-      ${doc.id ? control("copy", "Sačuvaj kopiju") : ""}
-      ${control("analyze", "Pregled uz Ollamu", "ai")}
-      ${library.enabled ? control("run", "Pokreni", "play") : ""}</div>
-      <small>${library.enabled ? "Kod radi sa tvojim lokalnim ovlašćenjima. Pokreći isključivo proverene skripte." : "Izvršavanje je isključeno. Na ličnom računaru pokreni Studio sa --allow-scripts da ga omogućiš."}</small>
-      ${result ? `<h3>Izlaz · kod ${result.code}</h3><pre id="scriptOutput">${esc(result.output || "Bez ispisa.")}</pre>` : ""}
+      <div class="grid"><label class="field">${tr("Naziv")}<input id="scriptName" maxlength="100" placeholder="${tr("Provera materijala")}" value="${esc(doc.name)}"></label>
+      ${field(tr("Jezik"), "scriptLanguage", languages, doc.language)}</div>
+      ${doc.language === "sql" ? field(tr("Izvor · samo za čitanje"), "scriptProfile", { "": tr("Memorijska baza"), ...profiles }, doc.profile) : ""}
+      <div class="spread"><small>${dirty ? tr("Nesačuvana izmena") : doc.id ? tr("Verzija") + " " + esc(doc.revision) : tr("Nova skripta")}</small>
+      ${control("example", tr("Učitaj primer"), "", "link")}</div>
+      <textarea class="codebox" id="sourceCode" rows="14" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="200000" placeholder="${tr("Unesi ili učitaj kod…")}" aria-label="${tr("Izvorni kod")}">${esc(doc.source)}</textarea>
+      <div class="row">${control("save", tr("Sačuvaj verziju"), "check", "primary")}
+      ${doc.id ? control("copy", tr("Sačuvaj kopiju")) : ""}
+      ${control("analyze", tr("Pregled uz Ollamu"), "ai")}
+      ${library.enabled ? control("run", tr("Pokreni"), "play") : ""}</div>
+      <small>${library.enabled ? tr("Kod radi sa tvojim lokalnim ovlašćenjima. Pokreći isključivo proverene skripte.") : tr("Izvršavanje je isključeno. Na ličnom računaru pokreni Studio sa --allow-scripts da ga omogućiš.")}</small>
+      ${result ? `<h3>${tr("Izlaz · kod")} ${result.code}</h3><pre id="scriptOutput">${esc(result.output || tr("Bez ispisa."))}</pre>` : ""}
     </div>
-    <div class="panel stack"><h2>Biblioteka verzija</h2>
-    <small>Verzije iz 6.0 otvaraju se za čuvanje u zasebnoj kopiji.</small>
-    <div class="threadList versions">${library.versions.map((v, i) => control("open", v.name + " · v" + v.revision + " · " + languages[v.language], "code", doc.id === v.id && doc.revision === v.revision ? "active" : "", `data-index="${i}"`)).join("") || "<p>Ovde se pojavljuju sačuvane verzije.</p>"}</div>
+    <div class="panel stack"><h2>${tr("Biblioteka verzija")}</h2>
+    <small>${tr("Verzije iz 6.0 otvaraju se za čuvanje u zasebnoj kopiji.")}</small>
+    <div class="threadList versions">${library.versions.map((v, i) => control("open", v.name + " · v" + v.revision + " · " + languages[v.language], "code", doc.id === v.id && doc.revision === v.revision ? "active" : "", `data-index="${i}"`)).join("") || `<p>${tr("Ovde se pojavljuju sačuvane verzije.")}</p>`}</div>
     </div></div></div>`;
   }
   async function action(node) {
     const op = node.dataset.script;
-    if ((op === "open" || op === "new") && dirty && !confirm("Odbaci nesačuvane izmene?")) return;
+    if ((op === "open" || op === "new") && dirty && !confirm(tr("Odbaci nesačuvane izmene?"))) return;
     if (op === "new") {
       doc = empty();
       dirty = false;
@@ -67,7 +67,7 @@ const editor = (() => {
       dirty = false;
     }
     if (op === "example") {
-      if (doc.source && !confirm("Zameni sadržaj editora primerom?")) return;
+      if (doc.source && !confirm(tr("Zameni sadržaj editora primerom?"))) return;
       doc.source = example[doc.language];
       dirty = true;
     }
@@ -82,16 +82,17 @@ const editor = (() => {
       Object.assign(doc, saved);
       dirty = false;
       await load();
-      notice("Verzija je sačuvana.");
+      notice(tr("Verzija je sačuvana."));
     }
     if (op === "analyze") {
-      if (!doc.source || doc.source.length > 5800) throw Error("Unesi do 5.800 znakova za pregled.");
+      if (!doc.source || doc.source.length > 5800) throw Error(tr("Unesi do 5.800 znakova za pregled."));
       assistant.fromCode(languages[doc.language], doc.source);
       return navigate("ai");
     }
     if (op === "run") {
-      if (dirty || !doc.id || doc.id.startsWith("legacy-")) throw Error("Prvo sačuvaj verziju u Studiju.");
-      if (!confirm("Pokreni sačuvanu skriptu sa svojim ovlašćenjima na ovom računaru?")) return;
+      if (dirty || !doc.id || doc.id.startsWith("legacy-"))
+        throw Error(tr("Prvo sačuvaj verziju u Studiju."));
+      if (!confirm(tr("Pokreni sačuvanu skriptu sa svojim ovlašćenjima na ovom računaru?"))) return;
       result = await request("scripts/run", { key: doc.id, revision: doc.revision, profile: doc.profile });
     } else result = null;
     render(false);
@@ -113,7 +114,7 @@ const editor = (() => {
     result = null;
     if (key === "language" || key === "profile") render(false);
     else {
-      $("#sourceCode").previousElementSibling.querySelector("small").textContent = "Nesačuvana izmena";
+      $("#sourceCode").previousElementSibling.querySelector("small").textContent = tr("Nesačuvana izmena");
       if ($("#scriptOutput")) {
         $("#scriptOutput").previousElementSibling.remove();
         $("#scriptOutput").remove();

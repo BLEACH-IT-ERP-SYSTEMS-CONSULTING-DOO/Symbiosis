@@ -7,39 +7,57 @@
     <link rel="icon" href="/mark.svg" />
     <link rel="manifest" href="/app.webmanifest" />
     <meta name="theme-color" content="#133436" />
+    <script src="/translations.js"></script>
+    <script src="/preferences.js"></script>
     <link rel="stylesheet" href="/studio.css" />
     <link rel="stylesheet" href="/assistant.css" />
+    <link rel="stylesheet" href="/preferences.css" />
     <script src="/assistant.js" defer></script>
     <script src="/tools.js" defer></script>
     <script src="/editor.js" defer></script>
     <script src="/studio.js" defer></script>
   </head>
   <body>
-    <a class="skip" href="#main">Preskoči navigaciju</a>
+    <a class="skip" href="#main" data-text="Preskoči navigaciju">Preskoči navigaciju</a>
     <aside class="rail">
       <div class="brand">
         <img src="/mark.svg" alt="" width="38" height="38" />
         <div>Symbiosis<small>Migration Studio</small></div>
-        <button id="menu" aria-expanded="false" aria-controls="nav">Meni</button>
+        <button id="menu" aria-expanded="false" aria-controls="nav" data-text="Meni">Meni</button>
       </div>
-      <nav aria-label="Radni prostor" id="nav"></nav>
-      <div class="rail-foot"><span class="dot"></span> Lokalna sesija <small id="time"></small></div>
+      <nav data-aria="Radni prostor" id="nav"></nav>
+      <div class="rail-foot"><span class="dot"></span> <span data-text="Lokalna sesija"></span><small id="time"></small></div>
     </aside>
     <div class="workspace">
       <header>
-        <div class="crumb">Radni prostor <span>／</span> <strong id="crumb">Migracije</strong></div>
+        <div class="crumb"><span data-text="Radni prostor"></span> <span>／</span> <strong id="crumb"></strong></div>
+        <div id="studioPreferences"></div>
+        <button id="pair" hidden data-action="pair" aria-label="Android" title="Android">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"/></svg>
+        </button>
         <button class="light" id="new" data-action="new">Nova migracija</button>
       </header>
       <main id="main" tabindex="-1"></main>
     </div>
     <div id="notice" role="status" aria-live="polite" hidden></div>
     <div id="busy" role="status" hidden></div>
+    <dialog id="pairDialog">
+      <div class="stack">
+        <h2 data-text="Poveži Android"></h2>
+        <p data-text="Na svom računaru poveži telefon preko USB-a i pokreni sledeću komandu."></p>
+        <code>adb reverse tcp:8765 tcp:8765</code>
+        <p data-text="Otvori aplikaciju i unesi jednokratni kod u roku od 90 sekundi."></p>
+        <strong id="pairCode"></strong>
+        <p data-text="Telefon će imati pristup podacima, planovima i razgovorima jedan sat. Upari samo uređaj kome veruješ."></p>
+        <form method="dialog"><button type="button" data-action="revoke" data-text="Prekini vezu"></button><button class="primary" data-text="Zatvori"></button></form>
+      </div>
+    </dialog>
     <dialog id="confirm">
-      <h2>Odbaci trenutni plan?</h2>
-      <p>Sačuvani planovi i datoteke ostaju dostupni.</p>
+      <h2 data-text="Odbaci trenutni plan?"></h2>
+      <p data-text="Sačuvani planovi i datoteke ostaju dostupni."></p>
       <form method="dialog">
-        <button value="cancel">Nastavi rad</button>
-        <button value="confirm" class="primary">Odbaci plan</button>
+        <button value="cancel" data-text="Nastavi rad"></button>
+        <button value="confirm" class="primary" data-text="Odbaci plan"></button>
       </form>
     </dialog>
   </body>

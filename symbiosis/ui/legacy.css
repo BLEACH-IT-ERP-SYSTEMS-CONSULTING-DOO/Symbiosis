@@ -1,0 +1,249 @@
+html[data-theme] .brandbar {
+  padding: 14px 0;
+}
+html[lang|="sr"] .irec:empty::before {
+  content: "(još nema zapisa)";
+}
+html[data-theme] .irec:empty::before {
+  color: #a1b9c7;
+}
+html[data-theme] .cov-role {
+  display: inline-block;
+  text-transform: none;
+}
+html[data-theme] .cov-role::first-letter {
+  text-transform: uppercase;
+}
+html[data-theme] .brandlogo {
+  display: none;
+}
+html[data-theme] .brandname {
+  font:
+    700 23px "Segoe UI",
+    sans-serif;
+  color: var(--t0);
+  background: none;
+  -webkit-text-fill-color: var(--t0);
+}
+html[data-theme] :is(.ibox, .cov) {
+  border-radius: 10px;
+  background: var(--bg2);
+  border-color: var(--line);
+}
+html[data-theme] :is(.ibox-label, .ibox-sub, .cov-installed, .cov-installed code, .erptab-status) {
+  color: var(--t1);
+}
+html[data-theme] :is(.ibox-val, .cov-role, .card h2) {
+  color: var(--jade);
+}
+html[data-theme] .erptabs {
+  background: var(--bg0);
+  border-color: var(--line);
+  gap: 8px;
+}
+html[data-theme] .erptabs button[aria-selected="true"] {
+  background: var(--mint);
+  color: var(--jade);
+  box-shadow: inset 0 -2px var(--jade);
+}
+html[data-theme] .topnav a {
+  border-color: var(--line) !important;
+  color: var(--t0) !important;
+}
+html[data-theme] .topnav a:hover {
+  color: var(--jade) !important;
+}
+html[data-theme] .topnav {
+  overflow-x: auto;
+}
+html[data-theme] .topnav::-webkit-scrollbar {
+  display: block;
+  height: 6px;
+}
+html[data-theme] .topnav::-webkit-scrollbar-thumb {
+  background: var(--line2);
+  border-radius: 4px;
+}
+#studioBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg1);
+}
+#studioBar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    700 17px "Segoe UI",
+    sans-serif;
+  color: var(--t0);
+  text-decoration: none;
+}
+#studioBar a span {
+  font-size: 13px;
+  color: var(--t1);
+  font-weight: 500;
+}
+#studioBar #studioPreferences {
+  margin-right: 0;
+}
+#app {
+  height: calc(100vh - 60px);
+}
+#lang-toggle,
+#docs-lang-toggle,
+#nb-lang,
+.lang-toggle {
+  display: none !important;
+}
+html[data-theme] {
+  --f: "Segoe UI", system-ui, sans-serif;
+  --fd: var(--f);
+  --ac: var(--jade);
+  --gn2: var(--jade);
+  --gn: var(--jade);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg0: #f4f7fa;
+  --bg1: #fff;
+  --bg2: #edf3f7;
+  --bg3: #e3edf2;
+  --line: #d9e4eb;
+  --line2: #bed1db;
+  --b: var(--line);
+  --b2: var(--line2);
+  --t0: #16283b;
+  --t1: #415a6e;
+  --t2: #556e83;
+  --jade: #06725e;
+  --mint: #d8f5eb;
+  --sub: var(--t1);
+  --soft: var(--bg2);
+  --rd: #ac3836;
+  --yw: #87510f;
+  --ac2: #106f96;
+  --sap: #036fa9;
+  --aras: #ab520f;
+  --ora: #ad373e;
+  --infor: #04786c;
+  --ion: #6640ad;
+}
+html[data-theme="dark"] {
+  --bg0: #0c1722;
+  --bg1: #152332;
+  --bg2: #1a2b3b;
+  --bg3: #253a4c;
+  --t0: #e1edf6;
+  --t1: #bfd1de;
+  --t2: #a9c2d3;
+  --b: var(--line);
+  --b2: #40576b;
+}
+html[data-theme] body {
+  background: var(--bg0);
+  color: var(--t0);
+  font-family: var(--f);
+}
+html[data-theme] .card {
+  background: var(--bg1);
+  color: var(--t0);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 2px 7px #12243a08;
+  padding: 20px;
+}
+html[data-theme] .card:hover {
+  border-color: var(--line2);
+}
+html[data-theme] .topnav {
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+  padding: 10px;
+  scrollbar-width: thin;
+}
+html[data-theme] .topnav a,
+html[data-theme] .topnav button {
+  background: var(--bg2);
+  color: var(--t0);
+  border-color: var(--line);
+  border-radius: 8px;
+}
+html[data-theme] .topnav a:hover {
+  background: var(--mint);
+  color: var(--jade);
+}
+html[data-theme] :is(input, select, textarea) {
+  border-radius: 8px;
+  color: var(--t0);
+  background: var(--bg0);
+  border-color: var(--line2);
+}
+html[data-theme] .card button:not(.alt):not(.danger) {
+  background: #09745f;
+  border-color: #09745f;
+  color: #fff;
+  border-radius: 8px;
+}
+html[data-theme="light"] :is(.brandtag, .small, .sub, label, .brand-t span, .lbl, .hint) {
+  color: var(--t1);
+}
+html[data-theme="light"] :is(.brand-t b, h1, h2, h3) {
+  color: var(--t0);
+  -webkit-text-fill-color: currentColor;
+  background-image: none;
+}
+html[data-theme="light"]
+  :is(
+    .alt,
+    .erptabs,
+    button[role="tab"],
+    .nav-gh,
+    .nv,
+    .rail,
+    .sidebar,
+    .pane,
+    .panel,
+    th,
+    td,
+    details,
+    .box
+  ) {
+  background: var(--bg1);
+  color: var(--t0);
+  border-color: var(--line);
+}
+html[data-theme="light"] :is(.nv.active, button[role="tab"][aria-selected="true"]) {
+  background: var(--mint);
+  color: var(--jade);
+}
+html[data-theme="light"] pre {
+  background: #10202f;
+  color: #d6f4eb;
+}
+@media (max-width: 800px) {
+  #studioBar a span {
+    display: none;
+  }
+  #studioBar {
+    padding: 8px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-theme] .card {
+    padding: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .card input,
+  .card select {
+    max-width: 100%;
+  }
+}

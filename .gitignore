@@ -13,6 +13,17 @@
 !/Dockerfile
 !/.dockerignore
 !/compose.yaml
+!/packaging/
+!/AGENTS.md
+!/Symbiosis Migration Studio.cmd
+*.jks
+*.keystore
+*.apk
+*.aab
+local.properties
+**/.gradle/
+**/build/
+**/generated-icons/
 !/.github/
 !/worker/
 /worker/*

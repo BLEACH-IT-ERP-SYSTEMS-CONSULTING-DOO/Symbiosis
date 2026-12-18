@@ -132,6 +132,8 @@ class WorkspaceCase(unittest.TestCase):
             r"C:\tmp\a.csv",
             "a:stream.csv",
             "x.exe",
+            "CON.csv",
+            "lpt1.jsonl",
             ".env",
         ):
             with self.assertRaises(ValueError):
