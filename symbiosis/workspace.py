@@ -9,9 +9,10 @@ from pathlib import Path
 import re
 import sqlite3
 import tempfile
+import threading
 import uuid
 
-from . import conversion, cron, database
+from . import bundles, conversion, cron, database, erp
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 FORMATS = {".csv", ".tsv", ".txt", ".json", ".jsonl", ".ndjson"}
@@ -105,6 +106,7 @@ class Workspace:
                 );
             """)
         self.dispatch = cron.Dispatch()
+        self.publication = threading.Lock()
 
     @contextmanager
     def db(self):
@@ -185,6 +187,14 @@ class Workspace:
             if row.get("conn_type") in database.DRIVERS
         ]
         presets = PRESETS.copy()
+        for entity, maps in erp.CATALOG["maps"].items():
+            for system, fields in maps.items():
+                presets[f"{system.upper()} → Infor · {entity}"] = fields
+        try:
+            sources = {k: v["kind"] for k, v in erp.profiles(self.home).items()}
+            config_error = False
+        except (ValueError, OSError):
+            sources, config_error = {}, True
         for row in records(self.data / "mappings.csv"):
             try:
                 fields = json.loads(row["field_map"])
@@ -195,6 +205,9 @@ class Workspace:
         return dict(
             files=sorted(files),
             profiles=profiles,
+            erp_profiles=sources,
+            erp_config_error=config_error,
+            erp=erp.CATALOG,
             presets=presets,
             classic=bool(self.legacy),
             transforms=conversion.TRANSFORMS,
@@ -214,6 +227,8 @@ class Workspace:
 
     def rows(self, source):
         kind = source["kind"]
+        if kind == "erp":
+            return erp.rows(self.home, source["id"])
         if kind == "database":
             return database.table_rows(self.profile(source["id"]), source["table"])
         if kind == "example" and source["name"] in ("materials.csv", "checks.csv"):
@@ -235,6 +250,8 @@ class Workspace:
             return conversion.inspect(rows)
 
     def preview(self, plan):
+        if plan.get("format") == "zip":
+            return bundles.process(self, plan)
         with closing(self.rows(plan["source"])) as rows:
             return conversion.process(rows, plan)
 
@@ -275,11 +292,14 @@ class Workspace:
                 dir=self.outputs, suffix=".part", delete=False
             ) as file:
                 temp = Path(file.name)
-            with (
-                closing(self.rows(plan["source"])) as rows,
-                self._destination(temp, plan["format"]) as stream,
-            ):
-                result = conversion.process(rows, plan, stream)
+            if plan.get("format") == "zip":
+                result = bundles.process(self, plan, temp)
+            else:
+                with (
+                    closing(self.rows(plan["source"])) as rows,
+                    self._destination(temp, plan["format"]) as stream,
+                ):
+                    result = conversion.process(rows, plan, stream)
             count, digest = result["total"], result["digest"]
             if result["rejected"]:
                 problem = result["errors"][0]
@@ -295,36 +315,36 @@ class Workspace:
                 return self._record(
                     rid, name, "blocked", count, "Data changed. Preview again.", job=job
                 )
-            if job:
-                with self.db() as db:
-                    last = db.execute(
-                        "SELECT digest,filename FROM runs WHERE job=? AND status='ready' "
-                        "ORDER BY rowid DESC LIMIT 1",
-                        (job,),
-                    ).fetchone()
-                if (
-                    last
-                    and last["digest"] == digest
-                    and (self.outputs / last["filename"]).is_file()
-                ):
-                    return self._record(
-                        rid, name, "skipped", count, "Unchanged since last export", job=job
-                    )
-            filename = rid + "." + plan["format"]
-            final = self.outputs / filename
-            temp.replace(final)
-            try:
-                return self._record(
-                    rid, name, "ready", count, filename=filename, job=job, digest=digest
-                )
-            except Exception:
-                final.unlink(missing_ok=True)
-                raise
+            with self.publication:
+                return self._publish(temp, rid, name, plan["format"], count, digest, job)
         except Exception as exc:
             return self._record(rid, name, "failed", note=public_error(exc), job=job)
         finally:
             if temp:
                 temp.unlink(missing_ok=True)
+
+    def _publish(self, temp, rid, name, fmt, count, digest, job):
+        if job:
+            with self.db() as db:
+                last = db.execute(
+                    "SELECT digest,filename FROM runs WHERE job=? AND status='ready' "
+                    "ORDER BY rowid DESC LIMIT 1",
+                    (job,),
+                ).fetchone()
+            if last and last["digest"] == digest and (self.outputs / last["filename"]).is_file():
+                return self._record(
+                    rid, name, "skipped", count, "Unchanged since last export", job=job
+                )
+        filename = rid + "." + bundles.extension(fmt)
+        final = self.outputs / filename
+        temp.replace(final)
+        try:
+            return self._record(
+                rid, name, "ready", count, filename=filename, job=job, digest=digest
+            )
+        except Exception:
+            final.unlink(missing_ok=True)
+            raise
 
     def save(self, name, plan, expr, digest):
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:

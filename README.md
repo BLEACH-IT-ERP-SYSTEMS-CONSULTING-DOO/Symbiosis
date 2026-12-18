@@ -1,6 +1,8 @@
 # Symbiosis Migration Studio
 
-Lokalni alat za pripremu ERP migracija. Učitaj tabelu ili datoteku, mapiraj polja, proveri redove i napravi izlaz. Plan možeš pokrenuti iz interfejsa, iz skripte ili po rasporedu.
+Priprema ERP migracija, RPA automatizacija, verzionisanje skripti i Ollama u jednom lokalnom radnom prostoru. Učitaj tabelu, ERP izvor ili datoteku, mapiraj polja, proveri redove i napravi izlaz. Planove možeš pokrenuti pojedinačno ili spakovati u uređeni ZIP paket.
+
+Izvor Studija radi samostalno. Izvorna distribucija 6.0.0 sadrži i kompajlirane module za koje u paketu nedostaje kompletan izvorni kod. Njihove specijalizovane konzole, stari tokovi, politike i skladište lozinki dostupni su preko lokalnog mosta. Novi Studio čuva svoje planove, skripte i razgovore odvojeno. Prvo isprobaj čistu instalaciju sa probnim podacima.
 
 ## Prvo pokretanje
 
@@ -16,10 +18,21 @@ U meniju **Migracije** izaberi **SAP materijali** i zatim **Proveri sve redove**
 | --- | --- |
 | `data/studio/inbox` | Lokalne kopije ulaznih datoteka. Ponovna otpremanja istog naziva dobijaju novi naziv. |
 | `data/studio/exports` | Zasebni provereni CSV, JSON, JSONL i SQLite izlazi. SQLite tabela se zove `records`. |
-| `data/studio/state.sqlite` | Profili Studija bez lozinki, definicije planova, termini i istorija. |
+| `data/studio/state.sqlite` | Profili Studija bez lozinki, definicije planova, termini, istorija, skripte, razgovori i obrađeni prilozi. |
+| `data/studio/connectors.json` | Opcioni ERP profili. Lozinke i tokene drži u okruženju procesa. |
 | `data/connections.csv`, `data/mappings.csv` | Postojeći profili i šabloni. Režim 6.0 čita šifrovane lozinke preko postojećeg modula. |
 
 Studio je namenjen jednom korisniku na lokalnom računaru. Server sluša samo na 127.0.0.1. Veza iz terminala daje pristup sesiji, uključujući lokalno izvršavanje koda kroz konzolu 6.0. Nemoj je deliti. Pokreći samo proverene skripte. Ograniči pristup folderu sa podacima. Ulazi, izlazi, šifarnici i istorija su lokalni fajlovi bez automatskog brisanja ili šifrovanja diska. Git ih izostavlja.
+
+## Ollama i prilozi
+
+1. U samostalnoj instalaciji za Office, PDF i slike upotrebi `python -m pip install -r requirements-attachments.txt` u virtuelnom okruženju. U portable instalaciji sa ugrađenim Pythonom možeš koristiti `uv pip install --python runtime/python/python.exe --target .drivers --only-binary :all: -r requirements-attachments.txt`. Čitanje tekstualnih priloga radi i bez tih paketa.
+2. Pokreni lokalnu Ollamu i izaberi model u **Ollama asistentu**. Ako je CLI u PATH, možeš pokrenuti servis i iz Studija. Studio koristi `127.0.0.1:11434` ili port iz `SYMBIOSIS_OLLAMA_PORT`. Dugme za pokretanje postavlja `OLLAMA_NO_CLOUD=1` za proces koji Studio pokreće. Za strogo lokalni rad postavi istu opciju i za već pokrenuti servis. Studio filtrira udaljene modele i nema automatskog prelaza na cloud.
+3. **Dodaj priloge** ili ih prevuci u razgovor. Dozvoljeno je do 8 fajlova, 12 MiB po fajlu i ukupno 32 MiB. Tekst je ograničen na 160.000 znakova po dokumentu. Podržani su UTF-8/UTF-16 tekst i kod, PDF do 100 stranica sa tekstualnim slojem, DOCX, XLSX, PPTX i slike PNG, JPEG ili WebP do 16 megapiksela. Za slike je potreban model sa vidom. Excel čita sačuvane vrednosti. Formule se ne izvršavaju.
+4. Za kratke priloge koristi direktan kontekst do 12.000 znakova. Za duže dokumente izaberi lokalni embedding model kao `nomic-embed-text:latest`. Pretraga rangira do 160 odlomaka, daje prednost tačnim šiframa od najmanje četiri znaka koje sadrže cifru i šalje do šest rezultata. Otvori **Odlomci poslati modelu** da proveriš osnov odgovora. Vektori se privremeno čuvaju u memoriji. Brisanjem priloga uklanjaju se i prikazi njegovih odlomaka. Raniji odgovori mogu sadržati citate sve dok ne obrišeš razgovor.
+5. **Predlog mapiranja**, **Analiziraj proveru** i **Pregled uz Ollamu** otvaraju nacrt lokalnog pitanja. Pregledaj ga i ukloni tajne. Model ne pokreće skripte, ne menja plan i ne upisuje u ERP.
+
+Za [Ollama Cloud](https://docs.ollama.com/api/authentication) postavi `OLLAMA_API_KEY` na serveru pre pokretanja. Cloud kartica čita katalog sa `ollama.com`. Svaka poruka zahteva potvrdu za pitanje, istoriju tog razgovora i označene priloge. Studio može uključiti do osam ranijih parova poruka. Lokalni i cloud razgovori su odvojeni. Prilozi i istorija ostaju u lokalnoj bazi i posle gašenja. U svakom trenutku obrađuje se jedan AI zahtev. Poštuj pravila organizacije za iznošenje podataka i proveri cenu modela.
 
 ## Mapiranje i provera
 
@@ -47,6 +60,26 @@ Za samostalni režim instaliraj potrebne pakete iz `requirements-drivers.txt` u 
 
 U Studiju koristi namenski nalog sa SELECT pravom. Unesi tačno ime tabele ili `šema.tabela`, sa odgovarajućom veličinom slova i ASCII identifikatorima. Za složene upite koristi unapred pripremljen pogled. Provera prati i redosled rezultata. Baza bez stabilnog redosleda može zahtevati ponovnu proveru. Proizvoljni SQL u konzoli 6.0 i posebni ERP klijenti imaju zasebne mogućnosti i podešavanja, uključujući operacije upisa.
 
+### ERP API i formati
+
+Kopiraj samo potrebne profile iz `examples/connectors.json` u `data/studio/connectors.json`. Primeri sadrže rezervisane adrese `.invalid`. Izmeni URL, izbor polja i nazive promenljivih `SYMBIOSIS_ERP_*`. U **Migracije → ERP API** osveži profile i učitaj kolone. Tek tada Studio čita uzorak. Proveri sva polja, uključujući redosled i obavezna ovlašćenja, u testnom tenant-u.
+
+| Izvor | Podešavanje |
+| --- | --- |
+| SAP i ARAS OData | HTTPS, token ili Basic, OData v2/v4. Nastavak mora imati isti HTTPS host i port. |
+| SAP RFC | Potrebni su SAP NetWeaver RFC SDK, odgovarajući PyRFC i SNC. [PyRFC je arhiviran](https://github.com/SAP-archive/PyRFC). Za novu integraciju prvo proveri OData. Podržani su RFC_READ_TABLE i odabrani BAPI pozivi čitanja sa `bapi`, `params` i `result_key`. Počni sa malim izborom polja i proveri stabilnost redosleda. |
+| Oracle Fusion | REST kolekcija `items` sa `limit`, `offset` i `hasMore`. Navedi stabilan redosled u URL-u i atribute svoje verzije servisa. |
+| Infor ION | `ionapi_env` označava promenljivu koja sadrži kompletan JSON servisnog naloga, ili koristi `token_env`. Podesi `rows_key` prema odgovoru servisa. |
+| REST | Ravni JSON niz ili niz u zadatom ključu. Za nestandardne oblike odgovora i paginaciju potreban je poseban adapter. |
+
+ERP katalog i početna mapiranja predstavljaju predloge. Za **Infor M3** izaberi šablon odgovarajućeg entiteta, npr. `SAP → Infor · items`, pa format MI JSON. Dostupni su artikli, sastavnice, skladišta, stanje zaliha i radni centri. **ARAS Part AML** priprema XML sa akcijom `add`. Pre uvoza proveri dužine, programske transakcije, ključeve, jedinice i kodove svoje instalacije. Studio nema direktan proizvodni upis preko ovih adaptera.
+
+## Skripte
+
+U **Skripte** sačuvaj novu verziju, učitaj stariju ili napravi kopiju. Postojeće podržane skripte iz `scripts.csv` i `versions.csv` otvaraju se za kopiranje. Za izvršavanje iz novog editora na računaru od poverenja koristi `python -m symbiosis --allow-scripts` ili `"Symbiosis Studio.cmd" --allow-scripts`. Originalna konzola 6.0 ima zasebnu kontrolu izvršavanja.
+
+Python koristi trenutni interpreter. C# koristi ugrađeni Roslyn u portable izdanju ili .NET 10 SDK. Za ostale jezike instaliraj odgovarajući PowerShell, Node.js ili Bash. Skripte se izvršavaju kao lokalni korisnik sa pristupom njegovim fajlovima i mreži. Radna fascikla je privremena. Ograničenje glavnog procesa je 45 sekundi, prikaz izlaza do 64 KiB. SQL editor koristi memorijsku ili izabranu SQLite bazu za čitanje, najviše 100 redova. Za druge baze koristi Konekcije ili postojeću konzolu 6.0.
+
 ## Raspored i automatizacija
 
 Raspored koristi lokalno vreme i pet cron polja. `0 8 * * 1-5` znači radnim danima u 08:00. Nedelja je 0 ili 7. Proveri ranije rasporede zbog ispravke brojeva dana u nedelji. Dok je Studio pokrenut, proverava termine na deset sekundi. U portable režimu pokreće i omogućene poslove verzije 6.0. Opcija `--no-scheduler` isključuje oba raspoređivača.
@@ -64,6 +97,29 @@ if ($LASTEXITCODE -eq 0 -and $preview.digest -and $preview.rejected -eq 0) {
 
 Za izvore iz lokalne instalacije koristi `runtime\python\python.exe -m symbiosis --portable` uz iste argumente. Izlazni kod je 0 za uspeh, 2 za blokiran ili neuspešan rezultat plana i 1 za grešku pri pokretanju ili čitanju. Pregled može sadržati poverljive vrednosti.
 
+### Paketi i RPA
+
+U **RPA i ETL** poređaj od 2 do 20 sačuvanih planova, proveri paket i izvezi ili sačuvaj raspored. ZIP sadrži numerisane izlaze i `manifest.json` sa redosledom, brojem zapisa i kontrolnim zbirom svakog plana i njegovih transformisanih vrednosti. Greška ili promena posle provere blokira ceo ZIP. Rasporedi pojedinačnih planova ostaju nezavisni. Paket ne pruža zajedničku transakciju na izvornim serverima.
+
+Za lokalni robot koristi PowerShell primer iz istog ekrana. Pre pokretanja Studija postavi `SYMBIOSIS_RPA_PLANS` na listu dozvoljenih ID vrednosti odvojenih zarezom i `SYMBIOSIS_RPA_TOKEN` na nasumičnu tajnu od najmanje 32 ASCII znaka. Za generisanje koristi `python -c "import secrets; print(secrets.token_urlsafe(32))"` i čuvaj rezultat u menadžeru tajni. Robot dobija isti token. Ne unosi ga u skriptu ili razgovor.
+
+| HTTP POST | JSON telo | Rezultat |
+| --- | --- | --- |
+| `/automation/v1/plans/<id>/preview` | `{}` | `total`, `valid`, `rejected` i `digest` bez uzorka podataka |
+| `/automation/v1/plans/<id>/run` | `{"digest":"<vrednost iz preview>"}` | 201 za fajl, 200 za preskočen duplikat, 409 za blokiran izvoz, 422 za neuspeh |
+
+Koristi `Authorization: Bearer <token>` iz serverskog klijenta. Bot nema pristup razgovorima, komandnoj liniji, proizvoljnim izvorima ili konzoli 6.0. Pauza rasporeda ne opoziva dozvolu robota. Opozovi ID uklanjanjem iz liste i restartom. Za isti plan u jednoj instanci publikovanje se serijalizuje. Izlaz preuzmi lokalno iz `exports`.
+
+## Lokalni Docker i Android
+
+`docker compose up --build` koristi sopstveni direktorijum podataka u imenovanom volumenu, port `127.0.0.1:8765` i izostavlja lokalne fajlove iz konteksta izgradnje. Veza sa novim ključem sesije ispisuje se u privatnom logu. Režim `--container` je namenjen isključivo kontejneru na izolovanoj mreži. Interfejs unutar kontejnera sluša na svim adresama. Ne izlaži port internetu i ne deli logove. Slika uključuje SQLite i čitače priloga. Po potrebi dodaj mrežne drajvere i njihove sistemske biblioteke. Proveri vremensku zonu kontejnera pre zakazivanja.
+
+Studio u kontejneru pokušava da nađe Ollamu preko `host.docker.internal`. Ako Ollama sluša samo na loopback adresi računara, koristi desktop Studio ili zasebno obezbeđenu privatnu mrežu. Nemoj javno otvarati port 11434.
+
+Za probu na sopstvenom Android uređaju uz USB i odobren Android Debug Bridge upotrebi `adb reverse tcp:8765 tcp:8765` i otvori lokalnu adresu Studija sa ključem iz terminala na telefonu. Nakon rada koristi `adb reverse --remove tcp:8765`. [Android dokumentacija](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server) opisuje prosleđivanje portova. Koristi probne podatke i isključi izvršavanje skripti. Veb manifest i ikone su uključeni. Za samostalan Android paket preko [Bubblewrap](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start) potrebni su verifikovan domen, HTTPS i potpisivanje. Ne postoji offline kopija ERP podataka u browser kešu.
+
+Za deljeni servis potrebno je unapred projektovati autentikaciju, uloge, izolaciju organizacija, trajnu bazu i skladište priloga, red poslova, centralni raspoređivač i privatnu vezu sa ERP mrežom. Trenutna verzija koristi jednu privatnu sesiju i lokalnu bazu.
+
 ## Portable 6.0 i C# radnici
 
 Most u `symbiosis/portable.py` proverava SHA-256 lokalnog originalnog izdanja i zahteva Python 3.11. Učitava postojeće module iz tog izdanja u memoriju. Originalni EXE, njegov bajtkod, DLL-ovi i lokalne konfiguracije nisu u repozitorijumu. Drugi build zahteva posebnu proveru kompatibilnosti. Izvorni kod Studija radi nezavisno. Zaštićene putanje konzole kroz Studio zahtevaju novu sesiju pregledača. Za automatizaciju Studija koristi CLI.
@@ -78,5 +134,7 @@ ARAS URL mora koristiti HTTPS. Lozinka se čita iz `SYMBIOSIS_ARAS_PASSWORD` ako
 python -m unittest discover -s tests -v
 node --check symbiosis/ui/studio.js
 ```
+
+Za testove čitača priloga prethodno instaliraj `requirements-attachments.txt`. Opcioni `python -m tests.live_ollama` pokreće zaseban lokalni servis na slobodnom portu i proverava odgovor na sintetički CSV koristeći već instalirane `llama3.2:3b` i `nomic-embed-text:latest`. Modeli se mogu zadati argumentima `--model` i `--embedding`. Testovi mrežnih ERP protokola koriste kontrolisane odgovore. Potvrda stvarne veze zahteva test sistem.
 
 Opcioni test u Edge-u traži Node.js i Playwright dostupan kroz Node rezoluciju modula. Pokreni `python -m tests.smoke` ili `runtime\python\python.exe -m tests.smoke --portable`. Test koristi privremenu bazu i lokalne primere. Proverava i pristup sesiji, neispravne redove, datoteku izvoza, proveru konekcije, plan i pauziranje. Portable test proverava i pozive adaptera bez naloga, šifrovanje probne lozinke, paralelne upise i pokretanje Python, SQL i C# primera. Ne pristupa produkcionim sistemima.

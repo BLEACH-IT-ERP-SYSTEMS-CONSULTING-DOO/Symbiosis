@@ -6,6 +6,8 @@ const esc = (value) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
 const paths = {
+  automation: "M4 7h16v13H4zM12 7V3m-2 0h4M8 12h1m6 0h1M9 16h6M2 12v3m20-3v3",
+  ai: "M4 4h16v13H9l-5 4zM8 11h.1m3.9 0h.1m3.9 0h.1",
   flow: "M5 3h5v5H5zM14 16h5v5h-5zM10 5.5h5a3 3 0 0 1 3 3V12m-3-3 3 3 3-3M14 18.5H9a3 3 0 0 1-3-3V12m-3 3 3-3 3 3",
   jobs: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2",
   history: "M3 12a9 9 0 1 1 3 6.7M3 5v7h6m3-5v5l3 2",
@@ -29,6 +31,9 @@ const icon = (name) =>
   `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 const pages = {
   flow: "Migracije",
+  ai: "Ollama asistent",
+  automation: "RPA i ETL",
+  code: "Skripte",
   jobs: "Planovi i rasporedi",
   history: "Istorija izvoza",
   db: "Konekcije",
@@ -45,7 +50,14 @@ const ops = {
   boolean: "Da / ne",
   lookup: "Šifarnik",
 };
-const formats = { csv: "CSV", json: "JSON", jsonl: "JSON Lines", sqlite: "SQLite · tabela records" };
+const formats = {
+  csv: "CSV",
+  json: "JSON",
+  jsonl: "JSON Lines",
+  sqlite: "SQLite · tabela records",
+  m3: "Infor M3 · MI JSON",
+  aml: "ARAS · Part AML",
+};
 const defaults = () => ({
   step: 0,
   mode: "file",
@@ -54,6 +66,7 @@ const defaults = () => ({
   name: "",
   preset: "",
   format: "csv",
+  entity: "items",
   spreadsheet: false,
   source: null,
   fields: [],
@@ -99,6 +112,7 @@ async function request(route, data, raw = false) {
 async function perform(fn, message = "Obrada u toku…") {
   if (working) return;
   working = true;
+  $("#nav").inert = true;
   $("#notice").hidden = true;
   const timer = setTimeout(() => {
     $("#busy").textContent = message;
@@ -113,6 +127,7 @@ async function perform(fn, message = "Obrada u toku…") {
     clearTimeout(timer);
     $("#busy").hidden = true;
     $(".workspace").inert = false;
+    $("#nav").inert = false;
     working = false;
   }
 }
@@ -157,7 +172,8 @@ function sourceView() {
   return `<div class="split"><div class="panel stack">
     <h2>Odakle stižu podaci?</h2>
     <div class="tabs">${button("file", "Datoteka", "file", "", `aria-pressed="${file}"`)}
-      ${button("database", "Baza podataka", "db", "", `aria-pressed="${!file}"`)}</div>
+      ${button("database", "Baza", "db", "", `aria-pressed="${draft.mode === "database"}"`)}
+      ${button("erp", "ERP API", "erp", "", `aria-pressed="${draft.mode === "erp"}"`)}</div>
     ${
       file
         ? `<label class="drop" id="drop">
@@ -172,13 +188,15 @@ function sourceView() {
         ${field("Lokalni ulazi", "inbox", { "": "Izaberi datoteku", ...files }, draft.source?.name)}
         <div class="row">${button("reload", "Osveži")}${button("inbox", "Učitaj", "next", "primary")}</div></div>
       <small>Otpremanje čuva lokalnu kopiju. Za veći fajl ili periodičnu zamenu koristi <code>data/studio/inbox</code>. JSON nizovi su ograničeni na 16 MiB.</small>`
-        : catalog.profiles.length
-          ? `${field("Profil konekcije", "profile", profiles, draft.source?.id)}
+        : draft.mode === "erp"
+          ? erpView()
+          : catalog.profiles.length
+            ? `${field("Profil konekcije", "profile", profiles, draft.source?.id)}
       <label class="field">Tabela ili pogled<input id="table" placeholder="SCHEMA.TABLE" value="${esc(draft.source?.table)}"></label>
       <p>Unesi tačna velika i mala slova. Studio čita podatke upitom SELECT. Koristi nalog sa pristupom samo za čitanje.</p>
       <div class="spread">${button("probe", "Proveri vezu", "db")}${button("read", "Učitaj kolone", "next", "primary")}</div>
       <div id="probeResult" role="status"></div>`
-          : `<p>Nema profila za bazu. Otvori Konekcije za podešavanje.</p>${button("page", "Konekcije", "db", "", "data-page='db'")}`
+            : `<p>Nema profila za bazu. Otvori Konekcije za podešavanje.</p>${button("page", "Konekcije", "db", "", "data-page='db'")}`
     }
     </div>
     <div class="stack"><section class="panel stack">
@@ -192,6 +210,8 @@ function sourceView() {
 
 function mapPreset(preset) {
   draft.preset = preset;
+  const template = preset.split(" · ").at(-1);
+  if (Object.hasOwn(m3Entities, template)) draft.entity = template;
   const map = catalog.presets[preset] || {};
   const example = draft.source.kind === "example";
   draft.columns = draft.fields.map((source) => {
@@ -230,6 +250,7 @@ function mappingView() {
     .join("");
   return `<div class="panel stack">
     <div class="spread"><div><h2>${esc(name)}</h2><p>${draft.fields.length} izvornih kolona · označi kolone za izvoz</p></div>
+      ${button("ask-map", "Predlog mapiranja", "ai")}
       ${field("Početno mapiranje", "preset", { "": "Bez šablona", ...list }, draft.preset)}</div>
     <p>Izbor šablona zamenjuje mapiranje. Proveri nazive sa ciljnom šemom. Šabloni služe za pripremu podataka.</p>
     ${draft.sample ? `<details><summary>Pregled izvora · prvih 5 redova</summary>${table(draft.fields, draft.sample)}</details>` : ""}
@@ -241,8 +262,11 @@ function mappingView() {
         draft.format === "csv"
           ? `<label class="check"><input type="checkbox" id="spreadsheet" ${draft.spreadsheet ? "checked" : ""}>
       Dodaj apostrof ispred mogućih formula za rad u tabelama</label>`
-          : ""
+          : draft.format === "m3"
+            ? field("Šablon transakcije", "entity", m3Entities, draft.entity)
+            : ""
       }</div>
+      ${targetHint()}
   </div><div class="actions">${back()}${button("preview", "Proveri sve redove", "check", "primary")}</div>`;
 }
 
@@ -265,6 +289,7 @@ function plan() {
     fields: draft.fields,
     columns,
     format: draft.format,
+    ...(draft.format === "m3" ? { entity: draft.entity } : {}),
     spreadsheet: draft.spreadsheet,
   };
 }
@@ -285,7 +310,7 @@ function reviewView() {
         : ""
     }
     ${r.risky && !draft.spreadsheet ? `<div class="hint">Moguće formule u CSV poljima (${r.risky}). Za otvaranje u programu za tabele uključi zaštitu u mapiranju.</div>` : ""}
-    <h3>Pregled izlaza · do 5 ispravnih zapisa</h3>${table(r.fields, r.sample)}
+    <div class="spread"><h3>Pregled izlaza · do 5 ispravnih zapisa</h3>${button("ask-quality", "Analiziraj proveru", "ai")}</div>${table(r.fields, r.sample)}
     </div><div class="actions">${back()}${
       r.rejected
         ? button("preview", "Ponovi proveru", "check")
@@ -353,7 +378,7 @@ function logsView() {
       const id = `data-id="${esc(item.id)}"`;
       if (jobs)
         return `<div class="entry">${tile("jobs")}
-      <div class="grow"><h3>${esc(item.name)}</h3><small>${esc(item.plan.source.name || item.plan.source.table)} → ${esc(item.plan.format.toUpperCase())}</small>
+      <div class="grow"><h3>${esc(item.name)}</h3><small>${item.plan.format === "zip" ? item.plan.jobs.length + " koraka" : esc(item.plan.source.name || item.plan.source.table)} → ${esc(item.plan.format.toUpperCase())}</small>
       <small>${esc(item.cron || "Bez rasporeda")} ${item.next ? " · " + localDate(item.next) : ""}</small></div>
       ${item.cron ? button("toggle", item.enabled ? "Pauziraj" : "Aktiviraj", item.enabled ? "pause" : "play", "", id) : ""}
       ${button("open", "Otvori plan", "next", "", id)}</div>`;
@@ -443,8 +468,15 @@ function render(reset = true) {
   $("#crumb").textContent = pages[page];
   $("#new").innerHTML = icon("plus") + "Nova migracija";
   $("#time").textContent = catalog.clock;
-  $("#main").innerHTML =
-    "<section>" + (page === "flow" ? flowView() : page === "db" ? dbView() : logsView()) + "</section>";
+  const views = {
+    ai: assistant.view,
+    flow: flowView,
+    db: dbView,
+    automation: automation.view,
+    code: editor.view,
+  };
+  $("#main").innerHTML = "<section>" + (views[page] || logsView)() + "</section>";
+  if (page === "ai") assistant.bottom();
   if (reset) {
     window.scrollTo(0, 0);
     $("#main").focus({ preventScroll: true });
@@ -452,9 +484,12 @@ function render(reset = true) {
 }
 
 async function navigate(to) {
-  if (to === "jobs" || to === "history") activity = await request("activity");
+  if (["jobs", "history", "automation"].includes(to)) activity = await request("activity");
   else catalog = await request("catalog");
   if (to === "db") drivers = await request("drivers");
+  if (to === "ai") await assistant.load();
+  if (to === "automation") await automation.load();
+  if (to === "code") await editor.load();
   page = to;
   render();
 }
@@ -467,7 +502,7 @@ async function inspect(source) {
     source,
     step: 1,
     name: source.name || source.table,
-    mode: source.kind === "database" ? "database" : "file",
+    mode: source.kind === "example" ? "file" : source.kind,
     encoding: source.encoding || "utf-8-sig",
     delimiter: source.delimiter || "auto",
   };
@@ -505,7 +540,19 @@ function discard(fn) {
 async function act(node) {
   const data = node.dataset;
   const job = activity?.jobs.find((j) => j.id === data.id);
+  if (data.action.startsWith("bundle-")) return automation.edit(data.action, data.id);
+  if (data.action === "open" && job.plan.format === "zip") {
+    automation.open(job);
+    return navigate("automation");
+  }
   switch (data.action) {
+    case "bot-copy":
+      await navigator.clipboard.writeText($("#botCode").value);
+      return notice("Kopirano.");
+    case "ask-map":
+    case "ask-quality":
+      assistant.fromPlan(data.action === "ask-map" ? "mapping" : "quality");
+      return navigate("ai");
     case "page":
       return navigate(data.page);
     case "reload":
@@ -523,11 +570,16 @@ async function act(node) {
       draft.step = Number(data.step);
       break;
     case "file":
+    case "erp":
     case "database":
       draft.mode = data.action;
       break;
     case "example":
       return inspect({ kind: "example", name: data.file });
+    case "read-erp": {
+      const id = $("#erpProfile").value;
+      return inspect({ kind: "erp", id, name: id });
+    }
     case "read":
       return inspect({ kind: "database", id: $("#profile").value, table: $("#table").value.trim() });
     case "inbox":
@@ -596,7 +648,7 @@ async function act(node) {
           ...p,
           step: 1,
           name: job.name,
-          mode: p.source.kind === "database" ? "database" : "file",
+          mode: p.source.kind === "example" ? "file" : p.source.kind,
           encoding: p.source.encoding || "utf-8-sig",
           delimiter: p.source.delimiter || "auto",
           columns: p.fields.map((source) => {
@@ -665,8 +717,8 @@ document.addEventListener("change", (event) => {
   }
   if (["encoding", "delimiter"].includes(el.id)) draft[el.id] = el.value;
   if (el.id === "spreadsheet") draft.spreadsheet = el.checked;
-  if (el.id === "format") {
-    draft.format = el.value;
+  if (["format", "entity"].includes(el.id)) {
+    draft[el.id] = el.value;
     render(false);
   }
   if (el.dataset.prop === "op" || el.dataset.prop === "active") {

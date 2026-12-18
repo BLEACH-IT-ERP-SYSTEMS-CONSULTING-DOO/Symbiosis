@@ -13,7 +13,11 @@ import shutil
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from . import cron, database
+from . import automation, cron, database
+from .ollama import Ollama
+from .scripts import Library
+from .conversations import Conversations
+from .attachments import MAX_FILE
 from .workspace import public_error
 
 UI = Path(__file__).with_name("ui")
@@ -21,7 +25,14 @@ STATIC = {
     "/": ("index.html", "text/html"),
     "/studio.js": ("studio.js", "text/javascript"),
     "/studio.css": ("studio.css", "text/css"),
+    "/assistant.js": ("assistant.js", "text/javascript"),
+    "/assistant.css": ("assistant.css", "text/css"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
+    "/app-192.png": ("app-192.png", "image/png"),
+    "/app-512.png": ("app-512.png", "image/png"),
+    "/app.webmanifest": ("app.webmanifest", "application/manifest+json"),
+    "/tools.js": ("tools.js", "text/javascript"),
+    "/editor.js": ("editor.js", "text/javascript"),
 }
 MAX_UPLOAD = 64 * 1024 * 1024
 
@@ -89,8 +100,46 @@ def make_handler(ws):
             cookie = cookies.get(self.server.cookie_name)
             return bool(cookie and hmac.compare_digest(cookie.value, self.server.session))
 
+        def assistant(self, route, query):
+            chats = self.server.chats
+            if self.command == "GET":
+                if route == "models":
+                    return self.reply(chats.client.catalog(query.get("provider", ["local"])[0]))
+                if route == "state":
+                    return self.reply(chats.state(query.get("id", [None])[0]))
+            if self.command == "POST":
+                if route == "upload":
+                    return self.reply(
+                        chats.upload(query["id"][0], query["name"][0], self.read_input(MAX_FILE))
+                    )
+                data = json.loads(self.read_input(128 * 1024))
+                if route == "start":
+                    return self.reply(chats.client.start())
+                if route == "new":
+                    return self.reply(chats.new(data["provider"]))
+                if route == "delete":
+                    return self.reply(chats.remove(data["id"], data.get("document")))
+                if route == "ask":
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.close_connection = True
+                    try:
+                        for part in chats.ask(data):
+                            self.wfile.write((json.dumps(part) + "\n").encode())
+                            self.wfile.flush()
+                    except (ConnectionError, TimeoutError):
+                        return
+                    except Exception as exc:
+                        self.wfile.write((json.dumps({"error": public_error(exc)}) + "\n").encode())
+                    return
+            self.reply({"error": "Unknown assistant request"}, 404)
+
         def download(self, filename):
-            if not re.fullmatch(r"[0-9a-f]{32}\.(csv|json|jsonl|sqlite)", filename):
+            if not re.fullmatch(r"[0-9a-f]{32}\.(csv|json|jsonl|sqlite|xml|zip)", filename):
                 return self.reply({"error": "Unknown export"}, 404)
             path = ws.outputs / filename
             if not path.is_file() or path.is_symlink():
@@ -119,7 +168,10 @@ def make_handler(ws):
                 return self.reply({"error": "Local requests only"}, 403)
             if self.command == "GET" and path in STATIC:
                 file, mime = STATIC[path]
-                return self.send_data((UI / file).read_bytes(), mime + "; charset=utf-8")
+                return self.send_data(
+                    (UI / file).read_bytes(),
+                    mime if mime == "image/png" else mime + "; charset=utf-8",
+                )
             if path == "/studio/session" and self.command == "POST":
                 provided = self.read_input(256)
                 if hmac.compare_digest(provided, self.server.secret.encode()):
@@ -129,9 +181,15 @@ def make_handler(ws):
                             f"{self.server.cookie_name}={self.server.session}; Path=/; HttpOnly; SameSite=Strict"
                         ),
                     )
+            if path.startswith("/automation/") and self.command == "POST":
+                return self.reply(*automation.dispatch(ws, self.headers, path, self.read_input))
             if not self.authorized():
                 return self.reply(
                     {"error": "Open the local link printed by Symbiosis Studio."}, 401
+                )
+            if path.startswith("/studio/assistant/"):
+                return self.assistant(
+                    path.removeprefix("/studio/assistant/"), parse_qs(request.query)
                 )
             if path.startswith("/studio/"):
                 route = path[8:]
@@ -140,6 +198,10 @@ def make_handler(ws):
                         return self.reply(ws.catalog())
                     if route == "activity":
                         return self.reply(ws.activity())
+                    if route == "automation":
+                        return self.reply(automation.status())
+                    if route == "scripts":
+                        return self.reply(self.server.library.list())
                     if route == "drivers":
                         return self.reply(database.capabilities())
                     if route.startswith("files/"):
@@ -149,6 +211,14 @@ def make_handler(ws):
                         name = parse_qs(request.query)["name"][0]
                         return self.reply({"name": ws.upload(name, self.read_input(MAX_UPLOAD))})
                     data = json.loads(self.read_input(1024 * 1024))
+                    if route in {"scripts/save", "scripts/get", "scripts/run"}:
+                        library = self.server.library
+                        handler = {
+                            "scripts/save": library.save,
+                            "scripts/get": library.get,
+                            "scripts/run": library.run,
+                        }[route]
+                        return self.reply(handler(**data))
                     return self.reply(action(ws, route, data))
                 return self.reply({"error": "Unknown route"}, 404)
             if classic:
@@ -177,11 +247,13 @@ def make_handler(ws):
     return Handler
 
 
-def create_server(ws, port=8765):
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(ws))
+def create_server(ws, port=8765, container=False, allow_scripts=False):
+    server = ThreadingHTTPServer(("0.0.0.0" if container else "127.0.0.1", port), make_handler(ws))
     server.secret, server.session = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     server.origin = f"http://127.0.0.1:{server.server_port}"
     server.cookie_name = f"symbiosis_{server.server_port}"
+    server.chats = Conversations(ws, Ollama(docker=container))
+    server.library = Library(ws, enabled=allow_scripts and not container)
     if ws.legacy:
         ws.legacy.HOST = "127.0.0.1"
         ws.legacy.PORT = server.server_port

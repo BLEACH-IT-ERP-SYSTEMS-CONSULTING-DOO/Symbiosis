@@ -127,6 +127,7 @@ button.link {
   top: 0;
 }
 .rail {
+  overflow-y: auto;
   position: fixed;
   inset: 0 auto 0 0;
   width: 230px;
@@ -406,6 +407,7 @@ dialog form {
   padding: 4px;
 }
 .tabs button {
+  padding-inline: 8px;
   flex: 1;
   border: 1px solid transparent;
   background: none;
@@ -835,6 +837,8 @@ dialog form {
     display: none;
   }
   .tabs button {
+    padding-inline: 4px;
+    gap: 4px;
     font-size: 13px;
   }
   .entry {

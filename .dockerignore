@@ -1,0 +1,10 @@
+**
+!symbiosis/
+!symbiosis/*.py
+!symbiosis/erp_catalog.json
+!symbiosis/ui/
+!symbiosis/ui/*
+!requirements-attachments.txt
+!examples/
+!examples/materials.csv
+!examples/checks.csv

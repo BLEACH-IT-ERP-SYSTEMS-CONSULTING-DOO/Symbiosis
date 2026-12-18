@@ -1,0 +1,58 @@
+{
+  "ECC · MARA": {
+    "kind": "sap_rfc",
+    "connection": {
+      "ashost": "sap.example.invalid",
+      "sysnr": "00",
+      "client": "100",
+      "lang": "EN",
+      "snc_mode": "1",
+      "snc_qop": "3",
+      "snc_partnername": "p:CN=ERP"
+    },
+    "user_env": "SYMBIOSIS_ERP_SAP_USER",
+    "password_env": "SYMBIOSIS_ERP_SAP_PASSWORD",
+    "table": "MARA"
+  },
+  "SAP · OData": {
+    "kind": "sap_odata",
+    "url": "https://sap.example.invalid/sap/opu/odata/sap/API_PRODUCT_SRV/A_Product?$format=json",
+    "token_env": "SYMBIOSIS_ERP_SAP_TOKEN",
+    "fields": [
+      "Product",
+      "ProductType",
+      "BaseUnit"
+    ]
+  },
+  "Oracle · Fusion": {
+    "kind": "oracle_fusion",
+    "url": "https://fusion.example.invalid/fscmRestApi/resources/latest/itemsV2",
+    "fields": [
+      "ItemNumber",
+      "ItemDescription",
+      "PrimaryUOMCode"
+    ],
+    "user_env": "SYMBIOSIS_ERP_FUSION_USER",
+    "password_env": "SYMBIOSIS_ERP_FUSION_PASSWORD"
+  },
+  "Infor · ION": {
+    "kind": "infor_ion",
+    "url": "https://gateway.example.invalid/TENANT/RESOURCE",
+    "ionapi_env": "SYMBIOSIS_ERP_IONAPI",
+    "rows_key": "results",
+    "fields": [
+      "ITNO",
+      "ITDS",
+      "UNMS"
+    ]
+  },
+  "ARAS · Part": {
+    "kind": "aras_odata",
+    "url": "https://aras.example.invalid/InnovatorServer/Server/odata/Part?$select=item_number,name",
+    "token_env": "SYMBIOSIS_ERP_ARAS_TOKEN",
+    "fields": [
+      "item_number",
+      "name"
+    ]
+  }
+}

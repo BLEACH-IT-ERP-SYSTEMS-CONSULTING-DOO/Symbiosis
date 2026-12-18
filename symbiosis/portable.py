@@ -43,7 +43,11 @@ class PortableModules(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         raise RuntimeError("Missing PYZ")
 
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.partition(".")[0] == "hdbcli" and (ROOT / ".drivers" / "hdbcli").exists():
+        package = fullname.partition(".")[0]
+        if (
+            package in ("hdbcli", "PIL", "pypdf", "defusedxml")
+            and (ROOT / ".drivers" / package).exists()
+        ):
             return None
         if fullname.partition(".")[0] in sys.stdlib_module_names:
             return None
