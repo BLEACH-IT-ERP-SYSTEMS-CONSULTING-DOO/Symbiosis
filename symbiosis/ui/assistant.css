@@ -1,0 +1,228 @@
+@media (min-width: 1101px) {
+  .split.botPanels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+.codebox#botCode {
+  font-weight: 400;
+}
+.evidence {
+  max-height: 260px;
+  overflow: auto;
+  margin-top: 12px;
+}
+.evidence strong {
+  display: block;
+  margin-top: 10px;
+}
+.evidence div {
+  font:
+    13px/1.5 Consolas,
+    monospace;
+}
+.codebox,
+#scriptOutput {
+  background: #142b3c;
+  color: #e3f8f5;
+  line-height: 1.6;
+  font-family: Consolas, monospace;
+  border-radius: 10px;
+  padding: 15px;
+  overflow: auto;
+  tab-size: 4;
+  max-height: 65vh;
+  max-width: 100%;
+  min-width: 0;
+}
+.reference {
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.reference small {
+  display: block;
+}
+.reference code {
+  font-size: 13px;
+}
+.threadList.versions {
+  max-height: 55vh;
+}
+.panel code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .tabs .icon {
+    display: none;
+  }
+  .stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.aiGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 30%);
+  gap: 20px;
+  align-items: start;
+}
+.aiMain .tabs {
+  min-width: min(100%, 272px);
+}
+.aiMain .tabs button {
+  white-space: nowrap;
+}
+.aiIntro {
+  text-align: center;
+  margin: auto;
+  padding: 28px 12px;
+}
+.aiIntro h2 {
+  margin-top: 14px;
+}
+.aiIntro .row {
+  margin-top: 20px;
+  justify-content: center;
+}
+.aiIntro button {
+  font-size: 13px;
+}
+#aiFeed {
+  display: flex;
+  flex-direction: column;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+  height: clamp(300px, 38vh, 630px);
+  padding: 16px;
+  gap: 14px;
+}
+#aiFeed article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 2px;
+  padding: 14px 16px;
+  width: fit-content;
+  max-width: 97%;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#aiFeed article div {
+  white-space: pre-wrap;
+}
+#aiFeed .userBubble {
+  margin-left: auto;
+  background: var(--mint);
+  border-color: #bcddd6;
+  border-radius: 14px 14px 2px 14px;
+}
+#aiFeed .link {
+  min-height: 20px;
+  padding: 0;
+  font-size: 12px;
+}
+#aiFeed strong {
+  color: var(--jade);
+  font-size: 13px;
+}
+textarea {
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid #cedae3;
+  border-radius: 10px;
+  padding: 14px;
+  resize: vertical;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  color: var(--ink);
+}
+#aiForm {
+  gap: 12px;
+}
+#aiProgress {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  min-height: 90px;
+}
+#aiProgress div:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  background: var(--jade);
+  border-radius: 50%;
+  animation: fade 0.9s ease-in-out alternate infinite;
+}
+.aiDoc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.aiDoc label {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.aiDoc input {
+  flex: none;
+}
+.aiDoc small {
+  display: block;
+}
+.aiDoc .link {
+  font-size: 12px;
+  padding: 0;
+}
+.threadList {
+  display: grid;
+  gap: 6px;
+  max-height: 256px;
+  overflow: auto;
+}
+.threadList button {
+  justify-content: start;
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-color: transparent;
+}
+.threadList .active {
+  background: var(--mint);
+  color: var(--jade);
+}
+@media (max-width: 1080px) {
+  .aiGrid {
+    grid-template-columns: 1fr;
+  }
+  .aiMain {
+    padding: 15px;
+  }
+}
+@media (max-width: 550px) {
+  #aiForm .spread small {
+    display: none;
+  }
+  .aiIntro {
+    padding: 8px;
+  }
+  .aiIntro .row {
+    gap: 6px;
+  }
+  #aiFeed {
+    height: 335px;
+    padding: 10px;
+  }
+  .aiGrid .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #aiProgress div:before {
+    animation: none;
+  }
+}

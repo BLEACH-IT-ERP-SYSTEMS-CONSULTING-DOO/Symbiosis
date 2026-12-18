@@ -1,0 +1,951 @@
+{
+  "infor": {
+    "items": {
+      "desc": "Item master (LN: tcibd001 Item General / M3: MMS200 MITMAS)",
+      "key": "item",
+      "ln_session": "tcibd001",
+      "m3_program": "MMS200MI",
+      "m3_transaction": "AddItmBasic",
+      "bod_noun": "ItemMaster",
+      "fields": [
+        {
+          "name": "item",
+          "required": true,
+          "type": "str",
+          "len": 47,
+          "desc": "Item code",
+          "ln": "tcibd001.item",
+          "m3": "ITNO"
+        },
+        {
+          "name": "description",
+          "required": true,
+          "type": "str",
+          "len": 60,
+          "desc": "Item description",
+          "ln": "tcibd001.dsca",
+          "m3": "ITDS"
+        },
+        {
+          "name": "item_type",
+          "required": false,
+          "type": "str",
+          "len": 20,
+          "desc": "Purchased/Manufactured/Generic",
+          "allowed": [
+            "Purchased",
+            "Manufactured",
+            "Generic",
+            "Cost",
+            "Service",
+            "Subcontracted"
+          ],
+          "ln": "tcibd001.kitm",
+          "m3": "ITTY"
+        },
+        {
+          "name": "uom",
+          "required": true,
+          "type": "str",
+          "len": 3,
+          "desc": "Base unit of measure",
+          "ln": "tcibd001.cuni",
+          "m3": "UNMS"
+        },
+        {
+          "name": "item_group",
+          "required": false,
+          "type": "str",
+          "len": 12,
+          "desc": "Item group",
+          "ln": "tcibd001.citg",
+          "m3": "ITGR"
+        },
+        {
+          "name": "weight",
+          "required": false,
+          "type": "num",
+          "len": 15,
+          "desc": "Net weight (kg)",
+          "ln": "tcibd001.wght",
+          "m3": "NEWE"
+        },
+        {
+          "name": "material",
+          "required": false,
+          "type": "str",
+          "len": 30,
+          "desc": "Material spec",
+          "ln": "tcibd001.cmat",
+          "m3": "SPE1"
+        },
+        {
+          "name": "revision",
+          "required": false,
+          "type": "str",
+          "len": 8,
+          "desc": "Engineering revision",
+          "ln": "tcibd001.revi",
+          "m3": "ECVE"
+        },
+        {
+          "name": "status",
+          "required": false,
+          "type": "str",
+          "len": 12,
+          "desc": "Item status",
+          "allowed": [
+            "10",
+            "20",
+            "50",
+            "80",
+            "90",
+            "Released",
+            "Obsolete",
+            "New",
+            "Active",
+            "Inactive"
+          ],
+          "ln": "tcibd001.stat",
+          "m3": "STAT"
+        }
+      ]
+    },
+    "bom": {
+      "desc": "Bill of material (LN: tibom010 / M3: PDS001 MPDMAT)",
+      "key": null,
+      "composite_key": [
+        "parent_item",
+        "position",
+        "component"
+      ],
+      "ln_session": "tibom010",
+      "m3_program": "PDS002MI",
+      "m3_transaction": "AddComponent",
+      "bod_noun": "BillOfMaterials",
+      "fields": [
+        {
+          "name": "parent_item",
+          "required": true,
+          "type": "str",
+          "len": 47,
+          "desc": "Parent (main) item",
+          "ln": "tibom010.mitm",
+          "m3": "PRNO"
+        },
+        {
+          "name": "position",
+          "required": false,
+          "type": "int",
+          "len": 6,
+          "desc": "BOM line position",
+          "ln": "tibom010.pono",
+          "m3": "MSEQ"
+        },
+        {
+          "name": "component",
+          "required": true,
+          "type": "str",
+          "len": 47,
+          "desc": "Component item",
+          "ln": "tibom010.sitm",
+          "m3": "MTNO"
+        },
+        {
+          "name": "quantity",
+          "required": true,
+          "type": "num",
+          "len": 15,
+          "desc": "Quantity per parent",
+          "ln": "tibom010.qana",
+          "m3": "CNQT"
+        },
+        {
+          "name": "uom",
+          "required": false,
+          "type": "str",
+          "len": 3,
+          "desc": "Component UOM",
+          "ln": "",
+          "m3": "UNMS"
+        },
+        {
+          "name": "valid_from",
+          "required": false,
+          "type": "date",
+          "len": 10,
+          "desc": "Effectivity date",
+          "ln": "tibom010.stdt",
+          "m3": "FDAT"
+        },
+        {
+          "name": "warehouse",
+          "required": false,
+          "type": "str",
+          "len": 6,
+          "desc": "Issue warehouse",
+          "ln": "tibom010.cwar",
+          "m3": "WHLO"
+        }
+      ]
+    },
+    "business_partners": {
+      "desc": "Business partners — vendors & customers (LN: tccom100 / M3: CRS620/CRS610)",
+      "key": "bp_code",
+      "ln_session": "tccom100",
+      "m3_program": "CRS620MI",
+      "m3_transaction": "AddSupplier",
+      "bod_noun": "PartyMaster",
+      "fields": [
+        {
+          "name": "bp_code",
+          "required": true,
+          "type": "str",
+          "len": 9,
+          "desc": "Business partner code",
+          "ln": "tccom100.bpid",
+          "m3": "SUNO/CUNO"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "str",
+          "len": 35,
+          "desc": "Name",
+          "ln": "tccom100.nama",
+          "m3": "SUNM/CUNM"
+        },
+        {
+          "name": "role",
+          "required": true,
+          "type": "str",
+          "len": 10,
+          "desc": "Vendor / Customer / Both",
+          "allowed": [
+            "Vendor",
+            "Customer",
+            "Both",
+            "Supplier"
+          ],
+          "ln": "roles",
+          "m3": "-"
+        },
+        {
+          "name": "country",
+          "required": false,
+          "type": "str",
+          "len": 3,
+          "desc": "ISO country",
+          "ln": "tccom100.ccty",
+          "m3": "CSCD"
+        },
+        {
+          "name": "city",
+          "required": false,
+          "type": "str",
+          "len": 30,
+          "desc": "City",
+          "ln": "tccom130.city",
+          "m3": "TOWN"
+        },
+        {
+          "name": "postcode",
+          "required": false,
+          "type": "str",
+          "len": 10,
+          "desc": "Postal code",
+          "ln": "tccom130.pstc",
+          "m3": "PONO"
+        },
+        {
+          "name": "address",
+          "required": false,
+          "type": "str",
+          "len": 60,
+          "desc": "Street address",
+          "ln": "tccom130.namc",
+          "m3": "ADR1"
+        },
+        {
+          "name": "vat_no",
+          "required": false,
+          "type": "str",
+          "len": 20,
+          "desc": "VAT registration",
+          "ln": "tctax400.fovn",
+          "m3": "VRNO"
+        },
+        {
+          "name": "pay_term",
+          "required": false,
+          "type": "str",
+          "len": 6,
+          "desc": "Payment terms",
+          "ln": "tccom112.cpay",
+          "m3": "TEPY"
+        }
+      ]
+    },
+    "warehouses": {
+      "desc": "Warehouses / storage (LN: whwmd200 / M3: MMS005)",
+      "key": "warehouse",
+      "ln_session": "whwmd200",
+      "m3_program": "MMS005MI",
+      "m3_transaction": "AddWarehouse",
+      "bod_noun": "Location",
+      "fields": [
+        {
+          "name": "warehouse",
+          "required": true,
+          "type": "str",
+          "len": 6,
+          "desc": "Warehouse code",
+          "ln": "whwmd200.cwar",
+          "m3": "WHLO"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "str",
+          "len": 35,
+          "desc": "Warehouse name",
+          "ln": "whwmd200.dsca",
+          "m3": "WHNM"
+        },
+        {
+          "name": "plant",
+          "required": false,
+          "type": "str",
+          "len": 6,
+          "desc": "Plant / facility",
+          "ln": "whwmd200.plnt",
+          "m3": "FACI"
+        },
+        {
+          "name": "city",
+          "required": false,
+          "type": "str",
+          "len": 30,
+          "desc": "City",
+          "ln": "",
+          "m3": "TOWN"
+        }
+      ]
+    },
+    "inventory": {
+      "desc": "Opening stock balances (LN: whinh220 style / M3: MMS310)",
+      "key": null,
+      "composite_key": [
+        "item",
+        "warehouse",
+        "location"
+      ],
+      "ln_session": "whinh220",
+      "m3_program": "MMS310MI",
+      "m3_transaction": "AddBalanceID",
+      "bod_noun": "InventoryCount",
+      "fields": [
+        {
+          "name": "item",
+          "required": true,
+          "type": "str",
+          "len": 47,
+          "desc": "Item code",
+          "ln": "item",
+          "m3": "ITNO"
+        },
+        {
+          "name": "warehouse",
+          "required": true,
+          "type": "str",
+          "len": 6,
+          "desc": "Warehouse",
+          "ln": "cwar",
+          "m3": "WHLO"
+        },
+        {
+          "name": "location",
+          "required": false,
+          "type": "str",
+          "len": 12,
+          "desc": "Location / bin",
+          "ln": "loca",
+          "m3": "WHSL"
+        },
+        {
+          "name": "quantity",
+          "required": true,
+          "type": "num",
+          "len": 15,
+          "desc": "On-hand qty",
+          "ln": "qhnd",
+          "m3": "STQT"
+        },
+        {
+          "name": "uom",
+          "required": false,
+          "type": "str",
+          "len": 3,
+          "desc": "Unit",
+          "ln": "cuni",
+          "m3": "UNMS"
+        },
+        {
+          "name": "lot",
+          "required": false,
+          "type": "str",
+          "len": 20,
+          "desc": "Lot / batch",
+          "ln": "clot",
+          "m3": "BANO"
+        }
+      ]
+    },
+    "work_centers": {
+      "desc": "Work centers (LN: tirou001 / M3: PDS010)",
+      "key": "work_center",
+      "ln_session": "tirou001",
+      "m3_program": "PDS010MI",
+      "m3_transaction": "Add",
+      "bod_noun": "WorkCenter",
+      "fields": [
+        {
+          "name": "work_center",
+          "required": true,
+          "type": "str",
+          "len": 12,
+          "desc": "Work center code",
+          "ln": "tirou001.wcen",
+          "m3": "PLGR"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "str",
+          "len": 35,
+          "desc": "Description",
+          "ln": "tirou001.dsca",
+          "m3": "PLNM"
+        },
+        {
+          "name": "plant",
+          "required": false,
+          "type": "str",
+          "len": 6,
+          "desc": "Plant / facility",
+          "ln": "",
+          "m3": "FACI"
+        },
+        {
+          "name": "capacity",
+          "required": false,
+          "type": "num",
+          "len": 10,
+          "desc": "Daily capacity (h)",
+          "ln": "",
+          "m3": "PCAP"
+        }
+      ]
+    }
+  },
+  "maps": {
+    "items": {
+      "sap": {
+        "MATNR": "item",
+        "MAKTX": "description",
+        "MEINS": "uom",
+        "MATKL": "item_group",
+        "NTGEW": "weight",
+        "GROES": "material",
+        "MTART": "item_type"
+      },
+      "oracle": {
+        "SEGMENT1": "item",
+        "DESCRIPTION": "description",
+        "PRIMARY_UOM_CODE": "uom",
+        "ITEM_TYPE": "item_type",
+        "INVENTORY_ITEM_STATUS_CODE": "status",
+        "ITEMNUMBER": "item",
+        "ITEMDESCRIPTION": "description",
+        "PRIMARYUOMVALUE": "uom",
+        "PRIMARYUOMCODE": "uom"
+      }
+    },
+    "bom": {
+      "sap": {
+        "PARENT_MATNR": "parent_item",
+        "POSNR": "position",
+        "COMPONENT": "component",
+        "IDNRK": "component",
+        "QUANTITY": "quantity",
+        "MENGE": "quantity",
+        "UOM": "uom",
+        "MEINS": "uom",
+        "VALID_FROM": "valid_from",
+        "DATUV": "valid_from"
+      },
+      "oracle": {
+        "ASSEMBLY_ITEM": "parent_item",
+        "ITEM_NUM": "position",
+        "COMPONENT_ITEM": "component",
+        "COMPONENT_QUANTITY": "quantity",
+        "EFFECTIVITY_DATE": "valid_from"
+      }
+    },
+    "business_partners": {
+      "sap": {
+        "LIFNR": "bp_code",
+        "KUNNR": "bp_code",
+        "NAME1": "name",
+        "LAND1": "country",
+        "ORT01": "city",
+        "PSTLZ": "postcode",
+        "STRAS": "address",
+        "STCEG": "vat_no",
+        "ZTERM": "pay_term"
+      },
+      "oracle": {
+        "SEGMENT1": "bp_code",
+        "VENDOR_NAME": "name",
+        "PARTY_NUMBER": "bp_code",
+        "PARTY_NAME": "name",
+        "COUNTRY": "country"
+      }
+    },
+    "warehouses": {
+      "sap": {
+        "LGORT": "warehouse",
+        "LGOBE": "name",
+        "WERKS": "plant"
+      },
+      "oracle": {
+        "SUBINVENTORY_CODE": "warehouse",
+        "ORGANIZATION_ID": "plant"
+      }
+    },
+    "inventory": {
+      "sap": {
+        "MATNR": "item",
+        "LGORT": "location",
+        "WERKS": "warehouse",
+        "LABST": "quantity",
+        "MEINS": "uom"
+      },
+      "oracle": {
+        "ITEM": "item",
+        "SUBINVENTORY_CODE": "warehouse",
+        "LOCATOR_ID": "location",
+        "QUANTITY": "quantity",
+        "TRANSACTION_UOM_CODE": "uom"
+      }
+    },
+    "work_centers": {
+      "sap": {
+        "ARBPL": "work_center",
+        "KTEXT": "name",
+        "WERKS": "plant"
+      }
+    }
+  },
+  "sap": {
+    "MARA": {
+      "desc": "Material master — general data",
+      "fields": [
+        "MATNR",
+        "MTART",
+        "MATKL",
+        "MEINS",
+        "BRGEW",
+        "NTGEW",
+        "GEWEI",
+        "GROES",
+        "ERSDA",
+        "LAEDA"
+      ],
+      "key": "MATNR"
+    },
+    "MAKT": {
+      "desc": "Material descriptions (per language)",
+      "fields": [
+        "MATNR",
+        "SPRAS",
+        "MAKTX"
+      ],
+      "key": "MATNR"
+    },
+    "MARC": {
+      "desc": "Material master — plant data (MRP)",
+      "fields": [
+        "MATNR",
+        "WERKS",
+        "DISMM",
+        "DISPO",
+        "PLIFZ",
+        "BESKZ",
+        "SOBSL",
+        "LGPRO"
+      ],
+      "key": "MATNR"
+    },
+    "MARD": {
+      "desc": "Material master — storage-location stock",
+      "fields": [
+        "MATNR",
+        "WERKS",
+        "LGORT",
+        "LABST",
+        "INSME",
+        "SPEME"
+      ],
+      "key": "MATNR"
+    },
+    "MBEW": {
+      "desc": "Material valuation",
+      "fields": [
+        "MATNR",
+        "BWKEY",
+        "VPRSV",
+        "VERPR",
+        "STPRS",
+        "PEINH",
+        "BKLAS"
+      ],
+      "key": "MATNR"
+    },
+    "MAST": {
+      "desc": "Material → BOM link",
+      "fields": [
+        "MATNR",
+        "WERKS",
+        "STLAN",
+        "STLNR",
+        "STLAL"
+      ],
+      "key": "MATNR"
+    },
+    "STKO": {
+      "desc": "BOM header",
+      "fields": [
+        "STLNR",
+        "STLAL",
+        "BMENG",
+        "BMEIN",
+        "STLST",
+        "DATUV"
+      ],
+      "key": "STLNR"
+    },
+    "STPO": {
+      "desc": "BOM items (components)",
+      "fields": [
+        "STLNR",
+        "POSNR",
+        "IDNRK",
+        "MENGE",
+        "MEINS",
+        "POSTP",
+        "DATUV"
+      ],
+      "key": "STLNR"
+    },
+    "LFA1": {
+      "desc": "Vendor master — general",
+      "fields": [
+        "LIFNR",
+        "NAME1",
+        "LAND1",
+        "ORT01",
+        "PSTLZ",
+        "STRAS",
+        "STCEG",
+        "KTOKK",
+        "LOEVM"
+      ],
+      "key": "LIFNR"
+    },
+    "LFB1": {
+      "desc": "Vendor master — company code",
+      "fields": [
+        "LIFNR",
+        "BUKRS",
+        "AKONT",
+        "ZTERM"
+      ],
+      "key": "LIFNR"
+    },
+    "KNA1": {
+      "desc": "Customer master — general",
+      "fields": [
+        "KUNNR",
+        "NAME1",
+        "LAND1",
+        "ORT01",
+        "PSTLZ",
+        "STRAS",
+        "STCEG",
+        "KTOKD",
+        "LOEVM"
+      ],
+      "key": "KUNNR"
+    },
+    "KNB1": {
+      "desc": "Customer master — company code",
+      "fields": [
+        "KUNNR",
+        "BUKRS",
+        "AKONT",
+        "ZTERM"
+      ],
+      "key": "KUNNR"
+    },
+    "CRHD": {
+      "desc": "Work center header",
+      "fields": [
+        "OBJID",
+        "ARBPL",
+        "WERKS",
+        "VERWE",
+        "STEUS"
+      ],
+      "key": "ARBPL"
+    },
+    "CRTX": {
+      "desc": "Work center texts",
+      "fields": [
+        "OBJID",
+        "SPRAS",
+        "KTEXT"
+      ],
+      "key": "OBJID"
+    },
+    "T001W": {
+      "desc": "Plants",
+      "fields": [
+        "WERKS",
+        "NAME1",
+        "ORT01",
+        "LAND1"
+      ],
+      "key": "WERKS"
+    },
+    "T001L": {
+      "desc": "Storage locations",
+      "fields": [
+        "WERKS",
+        "LGORT",
+        "LGOBE"
+      ],
+      "key": "LGORT"
+    },
+    "EKKO": {
+      "desc": "Purchasing document header",
+      "fields": [
+        "EBELN",
+        "BUKRS",
+        "BSART",
+        "LIFNR",
+        "AEDAT",
+        "EKORG",
+        "WAERS"
+      ],
+      "key": "EBELN"
+    },
+    "EKPO": {
+      "desc": "Purchasing document items",
+      "fields": [
+        "EBELN",
+        "EBELP",
+        "MATNR",
+        "WERKS",
+        "MENGE",
+        "MEINS",
+        "NETPR"
+      ],
+      "key": "EBELN"
+    },
+    "VBAK": {
+      "desc": "Sales document header",
+      "fields": [
+        "VBELN",
+        "AUART",
+        "VKORG",
+        "KUNNR",
+        "ERDAT",
+        "WAERK"
+      ],
+      "key": "VBELN"
+    },
+    "VBAP": {
+      "desc": "Sales document items",
+      "fields": [
+        "VBELN",
+        "POSNR",
+        "MATNR",
+        "WERKS",
+        "KWMENG",
+        "VRKME",
+        "NETPR"
+      ],
+      "key": "VBELN"
+    }
+  },
+  "bapi": {
+    "BAPI_MATERIAL_GETLIST": {
+      "mode": "read",
+      "desc": "List materials by selection ranges",
+      "tables_out": [
+        "MATNRLIST"
+      ]
+    },
+    "BAPI_MATERIAL_GET_DETAIL": {
+      "mode": "read",
+      "desc": "Single material full detail",
+      "structs_out": [
+        "MATERIAL_GENERAL_DATA"
+      ]
+    },
+    "BAPI_MATERIAL_SAVEDATA": {
+      "mode": "write",
+      "desc": "Create / change material master"
+    },
+    "BAPI_VENDOR_GETDETAIL": {
+      "mode": "read",
+      "desc": "Vendor master detail",
+      "structs_out": [
+        "GENERALDETAIL",
+        "COMPANYDETAIL"
+      ]
+    },
+    "BAPI_CUSTOMER_GETDETAIL2": {
+      "mode": "read",
+      "desc": "Customer master detail",
+      "structs_out": [
+        "CUSTOMERADDRESS",
+        "CUSTOMERGENERALDETAIL"
+      ]
+    },
+    "BAPI_MAT_BOM_EXISTENCE_CHECK": {
+      "mode": "read",
+      "desc": "Does a material BOM exist?"
+    },
+    "CS_BOM_EXPL_MAT_V2": {
+      "mode": "read",
+      "desc": "Multi-level BOM explosion (function module)",
+      "tables_out": [
+        "STB"
+      ]
+    },
+    "BAPI_GOODSMVT_CREATE": {
+      "mode": "write",
+      "desc": "Post goods movement"
+    },
+    "BAPI_PO_GETDETAIL1": {
+      "mode": "read",
+      "desc": "Purchase order detail"
+    },
+    "BAPI_SALESORDER_GETLIST": {
+      "mode": "read",
+      "desc": "Sales orders per customer",
+      "tables_out": [
+        "SALES_ORDERS"
+      ]
+    },
+    "RFC_PING": {
+      "mode": "read",
+      "desc": "Connectivity ping"
+    },
+    "RFC_READ_TABLE": {
+      "mode": "read",
+      "desc": "Generic table read (used internally)"
+    },
+    "STFC_CONNECTION": {
+      "mode": "read",
+      "desc": "Echo/connection test"
+    },
+    "RFC_SYSTEM_INFO": {
+      "mode": "read",
+      "desc": "System info (release, host, codepage)"
+    }
+  },
+  "oracle": {
+    "MTL_SYSTEM_ITEMS_B": {
+      "desc": "Item master (per organization)",
+      "fields": [
+        "INVENTORY_ITEM_ID",
+        "ORGANIZATION_ID",
+        "SEGMENT1",
+        "DESCRIPTION",
+        "PRIMARY_UOM_CODE",
+        "ITEM_TYPE",
+        "INVENTORY_ITEM_STATUS_CODE",
+        "LAST_UPDATE_DATE"
+      ]
+    },
+    "BOM_COMPONENTS_B": {
+      "desc": "BOM components",
+      "fields": [
+        "BILL_SEQUENCE_ID",
+        "COMPONENT_ITEM_ID",
+        "ITEM_NUM",
+        "COMPONENT_QUANTITY",
+        "EFFECTIVITY_DATE",
+        "LAST_UPDATE_DATE"
+      ]
+    },
+    "BOM_STRUCTURES_B": {
+      "desc": "BOM headers",
+      "fields": [
+        "BILL_SEQUENCE_ID",
+        "ASSEMBLY_ITEM_ID",
+        "ORGANIZATION_ID",
+        "ALTERNATE_BOM_DESIGNATOR",
+        "LAST_UPDATE_DATE"
+      ]
+    },
+    "AP_SUPPLIERS": {
+      "desc": "Supplier master",
+      "fields": [
+        "VENDOR_ID",
+        "VENDOR_NAME",
+        "SEGMENT1",
+        "VENDOR_TYPE_LOOKUP_CODE",
+        "ENABLED_FLAG",
+        "LAST_UPDATE_DATE"
+      ]
+    },
+    "HZ_PARTIES": {
+      "desc": "Trading Community parties (customers)",
+      "fields": [
+        "PARTY_ID",
+        "PARTY_NAME",
+        "PARTY_TYPE",
+        "PARTY_NUMBER",
+        "COUNTRY",
+        "STATUS",
+        "LAST_UPDATE_DATE"
+      ]
+    },
+    "MTL_ONHAND_QUANTITIES": {
+      "desc": "On-hand inventory",
+      "fields": [
+        "INVENTORY_ITEM_ID",
+        "ORGANIZATION_ID",
+        "SUBINVENTORY_CODE",
+        "LOCATOR_ID",
+        "TRANSACTION_QUANTITY",
+        "TRANSACTION_UOM_CODE"
+      ]
+    },
+    "PO_HEADERS_ALL": {
+      "desc": "Purchase order headers",
+      "fields": [
+        "PO_HEADER_ID",
+        "SEGMENT1",
+        "VENDOR_ID",
+        "CURRENCY_CODE",
+        "APPROVED_FLAG",
+        "CREATION_DATE"
+      ]
+    }
+  }
+}

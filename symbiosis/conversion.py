@@ -8,6 +8,7 @@ import re
 from datetime import date
 from decimal import Decimal
 from itertools import chain
+from .targets import TARGETS
 
 MAX_COLUMNS = 256
 MAX_CELL = 65536
@@ -23,7 +24,7 @@ TRANSFORMS = (
     "boolean",
     "lookup",
 )
-FORMATS = ("csv", "json", "jsonl", "sqlite")
+FORMATS = ("csv", "json", "jsonl", "sqlite", *TARGETS)
 SEPARATORS = {"auto": None, "comma": ",", "semicolon": ";", "tab": "\t", "pipe": "|"}
 
 
@@ -238,7 +239,9 @@ def process(rows, plan, stream=None):
     """Validate every record in preview and execution. Caller publishes only clean results."""
     fields = validate_headers(next(rows, []))
     names, columns = rules(plan, fields)
-    output = Output(plan, names, stream) if stream else None
+    adapter = TARGETS.get(plan["format"])
+    target = adapter(plan, names, stream) if adapter else None
+    output = (target or Output(plan, names, stream)) if stream else None
     digest = hashlib.sha256(encoded(plan).encode())
     keys = [i for i, (_, c) in enumerate(columns) if c.get("key")]
     seen, errors, preview = {}, [], []
@@ -251,7 +254,8 @@ def process(rows, plan, stream=None):
         else:
             for name, (idx, column) in zip(names, columns):
                 try:
-                    values.append(convert(row[idx], column))
+                    value = convert(row[idx], column)
+                    values.append(target.validate(name, value) if target else value)
                 except ValueError as exc:
                     problems.append((name, str(exc)))
             if not problems and keys:

@@ -20,11 +20,23 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--no-scheduler", action="store_true")
+    parser.add_argument(
+        "--allow-scripts",
+        action="store_true",
+        help="Allow trusted desktop script execution as your OS user",
+    )
+    parser.add_argument(
+        "--container",
+        action="store_true",
+        help="Only inside a private Docker network with a loopback port mapping",
+    )
     parser.add_argument("--plan", type=Path, help="Preview a JSON conversion plan and exit")
     parser.add_argument(
         "--export", metavar="DIGEST", help="Export only if the preview digest matches"
     )
     args = parser.parse_args()
+    if args.container and (args.portable or args.allow_scripts):
+        parser.error("Portable mode and script execution require a local desktop")
     if args.export and not args.plan:
         parser.error("--export requires --plan")
     legacy = portable.load(args.data.resolve()) if args.portable else None
@@ -36,12 +48,14 @@ def main():
         return 0 if result.get("status", "ready") == "ready" and not result.get("rejected") else 2
 
     stop = threading.Event()
-    with httpd.create_server(ws, args.port) as server:
+    with httpd.create_server(
+        ws, args.port, container=args.container, allow_scripts=args.allow_scripts
+    ) as server:
         url = server.origin + "/#" + server.secret
         print("Symbiosis Studio | Ctrl+C to stop\n" + url, flush=True)
         if not args.no_scheduler:
             threading.Thread(target=httpd.schedule, args=(ws, stop), daemon=True).start()
-        if not args.no_browser:
+        if not args.no_browser and not args.container:
             webbrowser.open(url)
         try:
             server.serve_forever()
@@ -49,6 +63,7 @@ def main():
             pass
         finally:
             stop.set()
+            server.chats.client.close()
     return 0
 
 

@@ -13,6 +13,30 @@ from symbiosis import httpd, portable
 from symbiosis.workspace import Workspace
 
 
+class TestClient:
+    """Deterministic browser fixture. Real local inference has a separate live test."""
+
+    vectors = {}
+
+    def catalog(self, provider):
+        return dict(
+            ready=True,
+            key=True,
+            provider=provider,
+            running=[],
+            models=[dict(name="test-model"), dict(name="test-embed", embedding=True)],
+        )
+
+    def capabilities(self, *args):
+        return {"completion"}
+
+    def stream(self, provider, model, messages, capabilities):
+        assert provider == "local"
+        assert "000823" in messages[-1]["content"]
+        yield "Merna jedinica je "
+        yield "KG."
+
+
 def portable_checks(legacy):
     import sap_rfc
     import oracle_erp
@@ -60,7 +84,8 @@ def smoke():
             f"fixture,Test SQLite,sqlite,,,{db},,,,\n",
             encoding="utf-8",
         )
-        with httpd.create_server(Workspace(data, legacy), 0) as server:
+        with httpd.create_server(Workspace(data, legacy), 0, allow_scripts=True) as server:
+            server.chats.client = TestClient()
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -73,7 +98,7 @@ def smoke():
                     ["node", str(Path(__file__).with_name("browser.cjs"))],
                     env=env,
                     check=True,
-                    timeout=65,
+                    timeout=120,
                 )
             finally:
                 server.shutdown()

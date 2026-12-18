@@ -9,6 +9,10 @@
 !/tests/
 !/examples/
 !/requirements-drivers.txt
+!/requirements-attachments.txt
+!/Dockerfile
+!/.dockerignore
+!/compose.yaml
 !/.github/
 !/worker/
 /worker/*
