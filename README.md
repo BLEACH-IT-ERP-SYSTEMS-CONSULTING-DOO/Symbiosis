@@ -4,6 +4,19 @@ Symbiosis prepares ERP migrations on a trusted workstation. Inspect a file, read
 
 Project author: Dimitrije Vasov
 
+## Developer navigation
+
+Open the **[English project map](docs/DEVELOPMENT.md)** or the **[Serbian project map](docs/DEVELOPMENT.sr.md)** for the reading order, breakpoints and tests. To debug an existing issue, start with the [symptom index](docs/DEVELOPMENT.md#symptoms). Automated contributors can start with [AGENTS.md](AGENTS.md).
+
+```text
+Browser    symbiosis/ui/studio.js -> httpd.py ----+
+CLI        symbiosis/__main__.py -----------------+-> workspace.py
+Schedule   httpd.schedule -> Workspace.tick ------+       |
+                                                         +-- rows -> conversion.py -> targets.py
+                                                         +-- ZIP  -> bundles.py
+                                                         +-- runs -> studio/state.sqlite
+```
+
 ## Quick start
 
 Run the following in a Python 3.11+ checkout. The core file workflow and SQLite use the standard library.
